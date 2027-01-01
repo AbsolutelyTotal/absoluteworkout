@@ -1,8 +1,8 @@
 """Upper / mid / lower chest from ONE base figure, so only the coloured band differs."""
-import sys
+import io, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-base = np.asarray(Image.open('assets/muscles/mid-chest.jpg').convert('RGB')).astype(float)
+base = np.asarray(Image.open(io.BytesIO(subprocess.check_output(['git', 'show', '5dc19f6:assets/muscles/mid-chest.jpg']))).convert('RGB')).astype(float)
 NAVY, RED, SKIN = np.array([34, 33, 88.]), np.array([236, 79, 32.]), np.array([254, 239, 229.])
 r, g, b = base[..., 0], base[..., 1], base[..., 2]
 ys, xs = np.mgrid[0:800, 0:800]
