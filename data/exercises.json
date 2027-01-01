@@ -1215,6 +1215,7 @@
     "equipment": [
       "dumbbell"
     ],
+    "image": "assets/exercises/db-curl.jpg",
     "primaryMuscles": [
       "biceps"
     ],
@@ -1810,6 +1811,7 @@
       }
     ],
     "icon": "pullup-bar",
+    "image": "assets/exercises/pull-up.jpg",
     "primaryMuscles": [
       "lats"
     ],
@@ -2173,6 +2175,7 @@
       }
     ],
     "icon": "barbell",
+    "image": "assets/exercises/deadlift.jpg",
     "primaryMuscles": [
       "glutes",
       "hamstrings"
