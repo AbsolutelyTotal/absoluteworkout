@@ -16,13 +16,13 @@
 // offline after a single visit fails to load the data files. Runtime caching
 // then keeps everything else (images, etc.) fresh on top of the precache.
 
-const CACHE = 'aw-runtime-v3';
+const CACHE = 'aw-runtime-v4';
 const NET_TIMEOUT = 4000;
 
 // Everything boot() needs to render offline: shell, fonts, vendored lib, every
 // ES module in the import graph, and the data files data.js fetches. Keep in
-// sync when adding a module or data file — a missing entry just falls back to
-// runtime caching (works on the 2nd online load), so it degrades, not breaks.
+// sync when adding a module or data file: one missing module blanks the whole
+// app offline. tests/suite.js walks the import graph and fails on a gap.
 const PRECACHE = [
   './', 'index.html', 'app.css',
   'assets/vendor/supabase.js',
@@ -32,6 +32,7 @@ const PRECACHE = [
   'src/icons/body.js', 'src/icons/equipment.js',
   'src/views/plan.js', 'src/views/log.js', 'src/views/history.js',
   'src/views/library.js', 'src/views/picker.js', 'src/views/exercise-detail.js',
+  'src/views/plan-editor.js', 'src/views/chat-bubble.js',
   'data/muscles.json', 'data/exercises.json', 'data/splits.json',
   'data/profiles.json', 'data/exercises-extended.json'
 ];

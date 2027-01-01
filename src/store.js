@@ -31,7 +31,11 @@ const DEFAULTS = {
   deletedIds: [],
   // User-created/edited workout plans (see the Plans section below). Additive
   // default, heals the same way.
-  plans: []
+  plans: [],
+  // Supabase user id this log belongs to. Everything here syncs to whoever is
+  // signed in, so a device shared by two people must never hand one person's
+  // log to the other — see claimFor().
+  ownerId: null
 };
 
 let state = load();
@@ -113,6 +117,39 @@ export function reload() {
   return state;
 }
 
+const stashKey = (userId) => `${KEY}.user.${userId}`;
+export const getOwnerId = () => state.ownerId;
+
+/**
+ * Make the stored log the given user's, before anything renders or syncs.
+ * A log with no owner yet (signed-out use, or data from before ownership was
+ * tracked) is adopted. Someone else's is parked under its own key — intact,
+ * including any in-progress session — and this user's own is brought back.
+ * Throws rather than continue with the wrong person's data.
+ */
+export function claimFor(userId) {
+  if (!userId || state.ownerId === userId) return;
+  if (state.ownerId) {
+    const mine = JSON.stringify(state);
+    let theirs = null;
+    try {
+      theirs = localStorage.getItem(stashKey(userId));
+      // Free the main slot first so parking a large log can't trip the quota.
+      localStorage.removeItem(KEY);
+      localStorage.setItem(stashKey(state.ownerId), mine);
+    } catch {
+      try { localStorage.setItem(KEY, mine); } catch {}
+      throw new Error("Could not set aside the previous user's log on this device.");
+    }
+    if (theirs) localStorage.setItem(KEY, theirs);
+    state = load();
+    if (theirs) { try { localStorage.removeItem(stashKey(userId)); } catch {} }
+  }
+  state.ownerId = userId;
+  persist();
+  notify('owner-change');
+}
+
 export const getSettings = () => state.settings;
 export const getSessions = () => state.sessions;
 
@@ -135,7 +172,10 @@ export function activeSession() {
   return state.sessions.find(s => !s.completedAt) ?? null;
 }
 
-export function startSession(splitId, dayId, prescriptions) {
+/** `names` ({ splitName, dayName }) and each entry's `target` are snapshots: the
+ *  plan can be edited or deleted mid-workout, or any time later, and neither the
+ *  session in progress nor its history may depend on it still existing. */
+export function startSession(splitId, dayId, prescriptions, names = {}) {
   const existing = activeSession();
   if (existing) return existing;
 
@@ -145,10 +185,13 @@ export function startSession(splitId, dayId, prescriptions) {
     date: localDate(now),
     splitId,
     dayId,
+    ...(names.splitName ? { splitName: names.splitName } : {}),
+    ...(names.dayName ? { dayName: names.dayName } : {}),
     startedAt: now.toISOString(),
     entries: prescriptions.map(p => ({
       exerciseId: p.exerciseId,
       ...(p.supersetWith ? { supersetWith: p.supersetWith } : {}),   // keep the pairing so the Log can show it
+      target: { sets: p.sets, reps: p.reps, ...(p.tempo ? { tempo: p.tempo } : {}) },
       sets: Array.from({ length: p.sets }, () => ({ weight: null, reps: null, done: false }))
     }))
   };
@@ -213,8 +256,13 @@ export function substitute(sessionId, fromExerciseId, toExerciseId) {
   const session = state.sessions.find(s => s.id === sessionId);
   const entry = session?.entries.find(e => e.exerciseId === fromExerciseId);
   if (!entry) return;
-  entry.substitutedFor = fromExerciseId;
+  // Keep pointing at what the plan prescribed, however many swaps deep.
+  const planned = entry.substitutedFor ?? fromExerciseId;
   entry.exerciseId = toExerciseId;
+  if (planned === toExerciseId) delete entry.substitutedFor;   // swapped back
+  else entry.substitutedFor = planned;
+  // A superset partner follows the swap rather than naming a movement that's gone.
+  for (const e of session.entries) if (e.supersetWith === fromExerciseId) e.supersetWith = toExerciseId;
   persist();
   notify('substitute');
 }
@@ -278,6 +326,19 @@ export function mergeTombstones(ids) {
   persist();
   notify('import');
   return { added: fresh.length };
+}
+
+/** Display names for a session's split and day: the live plan, else a deleted
+ *  plan's retained row, else the names snapshotted when it started. */
+export function sessionNames(db, session) {
+  const split = db.splitById[session.splitId] ?? state.plans.find(p => p.id === session.splitId);
+  const day = split?.days?.find(d => d.id === session.dayId);
+  // Editor-made ids are random hex, which means nothing to a reader.
+  const readable = (id) => (/^[0-9a-f]{8,12}$/.test(id ?? '') ? 'Deleted plan' : id);
+  return {
+    split: session.splitName ?? split?.name ?? readable(session.splitId),
+    day: session.dayName ?? day?.name ?? readable(session.dayId)
+  };
 }
 
 /** Last completed sets for an exercise — powers the "last time" hint. */
@@ -356,6 +417,7 @@ export function importJSON(text, { merge = true } = {}) {
   // file can't wholesale-replace state with something that bricks on next boot.
   incoming.sessions = (incoming.sessions ?? []).filter(isValidSession);
   incoming.plans = (incoming.plans ?? []).filter(isValidPlan);
+  incoming.ownerId = state.ownerId;   // a backup never changes whose log this is
   state = incoming;
   persist();
   notify('import');
@@ -433,6 +495,28 @@ export function seedPlan(plan) {
   state.plans = [...state.plans, stamped];
   persist();
   notify('plan-change');
+}
+
+/** True for a starter the user has never edited: every real edit or delete is
+ *  stamped with the actual time. */
+export const isPristineSeed = (p) => Date.parse(p.updatedAt) < Date.parse('2001-01-01');
+
+/** Push a newer template revision onto an UNTOUCHED seeded copy. Still stamped
+ *  sentinel-old (but later than the previous revision), so it replaces the older
+ *  seed everywhere yet always loses to a real edit, including one made on another
+ *  device that this one hasn't pulled yet. */
+export function refreshSeed(plan, rev) {
+  const cur = state.plans.find(p => p.id === plan.id);
+  if (!cur || cur.deleted || !isPristineSeed(cur) || (cur.rev ?? 0) >= rev) return false;
+  const stamped = {
+    ...plan, rev, deleted: false,
+    updatedAt: new Date(Date.parse(SEED_TIME) + rev * 1000).toISOString()
+  };
+  if (!isValidPlan(stamped)) return false;
+  state.plans = [...state.plans.filter(p => p.id !== plan.id), stamped];
+  persist();
+  notify('plan-change');
+  return true;
 }
 
 /** Soft-delete a user plan: keep the row, flag it deleted, bump updatedAt — so

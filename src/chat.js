@@ -9,7 +9,7 @@
 import { WORKOUT_CHAT_URL } from './supabase-config.js';
 import { accessToken } from './sync.js';
 import * as store from './store.js';
-import { suggestNextDay, dayOf, prescriptionsOf, personalRecords, weekStreak } from './data.js';
+import { activeSplit, suggestNextDay, dayOf, prescriptionsOf, personalRecords, weekStreak } from './data.js';
 
 export function chatConfigured() {
   return typeof WORKOUT_CHAT_URL === 'string' && WORKOUT_CHAT_URL.length > 0;
@@ -28,16 +28,15 @@ const permittedLibrary = (db) => (db.exercises ?? []).map(e => ({
 
 /** Compact the in-progress session into the few-KB context the Worker expects. */
 export function workoutContext(db, session) {
-  const split = db.splitById[session.splitId];
-  const day = (split?.days ?? []).find(d => d.id === session.dayId);
+  const names = store.sessionNames(db, session);
   return {
-    split: split?.name ?? session.splitId,
-    day: day?.name ?? session.dayId,
+    split: names.split,
+    day: names.day,
     constraintsProfile: db.profile?.name ?? db.profile?.id,
     // Today's exercises WITH the muscles they train — so a swap question is
     // answered by matching muscles, not by grabbing another same-day row.
     exercises: (session.entries ?? []).map(e => {
-      const id = e.substitutedFor ?? e.exerciseId;
+      const id = e.exerciseId;   // what's being done now, not what it was swapped from
       return { name: nameOf(db, id), muscles: musclesOf(db, id),
                sets: (e.sets ?? []).map(s => ({ weight: s.weight, reps: s.reps, done: s.done })) };
     }),
@@ -47,7 +46,8 @@ export function workoutContext(db, session) {
 
 /** Today's plan for the active split (next day in the rotation). */
 function planContext(db) {
-  const split = db.splitById[store.getSettings().activeSplitId] ?? db.splits[0];
+  const split = activeSplit(db, store.getSettings().activeSplitId);
+  if (!split) return null;
   const day = dayOf(split, suggestNextDay(split, store.getSessions()));
   return {
     split: split?.name,
@@ -69,7 +69,7 @@ function historyContext(db) {
     weekStreak: weekStreak(sessions, startsOn),
     recent: sessions.slice(-8).map(s => ({
       date: s.date,
-      day: db.splitById[s.splitId]?.days.find(d => d.id === s.dayId)?.name ?? s.dayId,
+      day: store.sessionNames(db, s).day,
       sets: (s.entries ?? []).reduce((a, e) => a + (e.sets?.length ?? 0), 0)
     })),
     // personalRecords returns an object keyed by exerciseId — take entries.

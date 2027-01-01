@@ -13,8 +13,8 @@ import * as store from '../src/store.js';
 import { withUserPlans, outsideLibrary, starterPlansFor } from '../src/data.js';
 import { loadData, weekKey, addDays, groupByWeek, weekStreak, actualSets,
          plannedWeeklySets, tonnage, e1rm, personalRecords, prescriptionsOf,
-         dayOf } from '../src/data.js';
-import { html, mount, safeImagePath } from '../src/ui.js';
+         dayOf, visibleSplits, activeSplit, plannedSetCount } from '../src/data.js';
+import { html, mount, safeImagePath, fmt } from '../src/ui.js';
 import * as log from '../src/views/log.js';
 import * as history from '../src/views/history.js';
 import { initPicker } from '../src/views/picker.js';
@@ -789,6 +789,96 @@ export async function run(scratch) {
       t.click();
       await wait(0);
       return ok(scratch.textContent.includes('This week —'), 'week detail should open');
+    });
+
+    // ------------------------------------------------- data-safety regressions
+    group('Data safety');
+
+    check('a second user on the device never sees or inherits the first log', () => {
+      localStorage.removeItem(`${KEY}.user.qa-A`); localStorage.removeItem(`${KEY}.user.qa-B`);
+      seed({ ...emptyState(), sessions: [session('2026-08-16', 'push', [])] });
+      store.claimFor('qa-A');                       // unowned data is adopted
+      eq(store.getSessions().length, 1, 'A keeps the log: ');
+      store.claimFor('qa-B');
+      eq(store.getSessions().length, 0, 'B starts empty: ');
+      eq(store.getSettings().profileId, 'l5s1', 'B starts fail-closed: ');
+      store.claimFor('qa-A');
+      eq(store.getSessions().length, 1, 'A gets it back: ');
+      localStorage.removeItem(`${KEY}.user.qa-B`);
+      return eq(store.reload().ownerId, 'qa-A', 'owner persisted: ');
+    });
+    check('a template refresh replaces an untouched starter but never an edit', () => {
+      seed(emptyState());
+      const [s] = starterPlansFor(db);
+      store.seedPlan({ ...s, name: 'Old template' });
+      const old = store.getPlans()[0];
+      ok(store.refreshSeed(s, 2), 'untouched copy is refreshed');
+      store.mergePlans([old]);                   // another device's older seed
+      eq(store.getPlans()[0].name, s.name, 'refresh beats the old seed: ');
+      store.savePlan({ ...s, name: 'Mine' });    // saved without a rev, as the old editor did
+      eq(store.refreshSeed(s, 3), false, 'edited copy refreshed: ');
+      return eq(store.getPlans()[0].name, 'Mine', 'edit survives: ');
+    });
+    check('swapping twice keeps the planned exercise, swapping back clears it', () => {
+      seed(emptyState());
+      const s = store.startSession('x', 'd', [
+        { exerciseId: 'a', sets: 3, reps: '8', supersetWith: 'z' }, { exerciseId: 'z', sets: 3, reps: '8', supersetWith: 'a' }]);
+      store.substitute(s.id, 'a', 'b');
+      store.substitute(s.id, 'b', 'c');
+      const [e, partner] = store.activeSession().entries;
+      eq(e.substitutedFor, 'a', 'planned: ');
+      eq(e.target.reps, '8', 'target kept: ');
+      eq(partner.supersetWith, 'c', 'partner follows: ');
+      store.substitute(s.id, 'c', 'a');
+      return ok(!('substitutedFor' in e), 'no longer a swap');
+    });
+    check('a session keeps its names after its plan is gone', () => {
+      seed(emptyState());
+      const s = store.startSession('deadbeef0000', 'deadbeef', [], { splitName: 'My plan', dayName: 'Arms' });
+      eq(store.sessionNames(db, s), { split: 'My plan', day: 'Arms' });
+      return eq(store.sessionNames(db, { splitId: 'deadbeef0000', dayId: 'deadbeef' }).day, 'Deleted plan', 'older session: ');
+    });
+    await checkAsync('the service worker precaches every module the app imports', async () => {
+      const sw = await fetch('sw.js', { cache: 'no-store' }).then(r => r.text());
+      const seen = new Set(), queue = ['src/main.js'];
+      while (queue.length) {
+        const path = queue.pop();
+        if (seen.has(path)) continue;
+        seen.add(path);
+        const src = await fetch(path, { cache: 'no-store' }).then(r => r.text());
+        for (const [, rel] of src.matchAll(/^(?:import|\}).*?from '(\.[^']+)'/gm))
+          queue.push(new URL(rel, `http://x/${path}`).pathname.slice(1));
+      }
+      ok(seen.size > 12, `walked ${seen.size} modules`);
+      return eq([...seen].filter(p => !sw.includes(`'${p}'`)), [], 'not precached: ');
+    });
+
+    group('Display');
+    check('rest times are exact', () =>
+      eq([30, 60, 75, 90, 150, 120, 0, null].map(fmt.rest),
+         ['30s rest', '1m rest', '1m 15s rest', '1m 30s rest', '2m 30s rest', '2m rest', '0s rest', '']));
+    check('the streak survives the start of a new week', () => {
+      const wk = weekKey(store.localDate(), 0);
+      return eq(weekStreak([session(addDays(wk, -7), 'a', []), session(addDays(wk, -14), 'a', [])], 0), 2, 'streak: ');
+    });
+    await checkAsync("views list the user's own plans, not the templates", async () => {
+      const d = withUserPlans(await loadData('l5s1'), starterPlansFor(db));
+      eq(visibleSplits(d).map(s => s.id), ['starter-core-3', 'starter-core-4']);
+      eq(activeSplit(d, 'core-3').id, 'starter-core-3', 'stale active id: ');
+      return eq(activeSplit(withUserPlans(d, []), 'core-3'), null, 'no plans: ');
+    });
+    await checkAsync('every tab renders when the user has no plans', async () => {
+      seed({ ...emptyState(), sessions: [session(store.localDate(), 'push', [
+        { exerciseId: 'lat-pulldown', sets: [{ weight: 1, reps: 1, done: true }] }])] });
+      const d = withUserPlans(await loadData('l5s1'), []);
+      history.render(scratch, d);
+      for (const v of ['plan', 'log', 'history', 'library']) contextFor(v, d);
+      return ok(scratch.textContent.includes('1 / 0 sets'), 'history rendered');
+    });
+    check('planned sets count each set once', () => {
+      const split = db.splitById['core-3'];
+      return eq(plannedSetCount(split),
+        split.days.flatMap(prescriptionsOf).reduce((a, p) => a + p.sets, 0), 'sets: ');
     });
 
     return results;

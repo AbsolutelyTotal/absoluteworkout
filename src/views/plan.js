@@ -2,7 +2,7 @@
 // beyond the active-split setting; starting a session hands off to the Log view.
 
 import { html, mount, chip, prescriptionLine, fmt } from '../ui.js';
-import { prescriptionsOf, dayOf, plannedWeeklySets, byGroup, suggestNextDay, withUserPlans, outsideLibrary } from '../data.js';
+import { prescriptionsOf, dayOf, plannedSetCount, suggestNextDay, outsideLibrary } from '../data.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import { openEditor } from './plan-editor.js';
 import * as store from '../store.js';
@@ -12,7 +12,9 @@ const isUserPlan = (id) => store.getPlans().some(p => p.id === id && !p.deleted)
 let selectedDayId = null;
 
 export function render(root, db, handlers) {
-  const { onStartSession } = handlers;
+  // onPlansChanged re-folds the saved plans into the CURRENT db and repaints. It
+  // lives in main.js because this render's db may be stale by the time it's called.
+  const { onStartSession, onPlansChanged } = handlers;
   const settings = store.getSettings();
   // Only the user's OWN plans are selectable now — built-ins were seeded into
   // their plans and are no longer shared. (Starters seed on first run; the empty
@@ -25,10 +27,7 @@ export function render(root, db, handlers) {
       <button class="btn primary" type="button" data-action="plan-new" style="margin-top:14px">＋ New plan</button>
     </div>`);
     root.querySelector('[data-action="plan-new"]')?.addEventListener('click', () => {
-      openEditor(root, db, { mode: 'new', onDone: () => {
-        withUserPlans(db, store.getLivePlans());
-        render(root, db, handlers);
-      } });
+      openEditor(root, db, { mode: 'new', onDone: onPlansChanged });
     });
     return;
   }
@@ -38,8 +37,7 @@ export function render(root, db, handlers) {
   const day = dayOf(split, dayId);
   const profile = db.profile;   // the user's profile drives constraints, not the split
 
-  const planned = byGroup(db, plannedWeeklySets(db, split));
-  const totalSets = Object.values(planned).reduce((a, b) => a + b, 0);
+  const totalSets = plannedSetCount(split);
 
   mount(root, html`
     <div class="stack">
@@ -54,7 +52,7 @@ export function render(root, db, handlers) {
         </div>
         ${split.description ? html`<div class="note" style="padding:10px 0 0">${split.description}</div>` : ''}
         <div class="ex-sub" style="margin-top:6px">
-          ${`${split.cycle.length}-day rotation · ${fmt.sets(totalSets)} planned sets/week`}
+          ${`${split.cycle.length}-day rotation · ${totalSets} planned sets/week`}
         </div>
         ${profile ? html`<div class="support-tag" style="margin-top:4px">
           ${`constraints: ${profile.name}`}
@@ -106,22 +104,17 @@ export function render(root, db, handlers) {
   });
 
   root.querySelector('[data-action="start"]')?.addEventListener('click', () => {
-    onStartSession(split.id, dayId, prescriptionsOf(day));
+    onStartSession(split.id, dayId, prescriptionsOf(day), { splitName: split.name, dayName: day.name });
   });
 
-  // Re-merge the (possibly changed) plans into db and repaint the Plan view.
-  const reopen = () => {
-    withUserPlans(db, store.getLivePlans());
-    render(root, db, handlers);
-  };
   root.querySelector('[data-action="plan-new"]')?.addEventListener('click', () => {
-    openEditor(root, db, { mode: 'new', onDone: reopen });
+    openEditor(root, db, { mode: 'new', onDone: onPlansChanged });
   });
   root.querySelector('[data-action="plan-duplicate"]')?.addEventListener('click', () => {
-    openEditor(root, db, { mode: 'fork', source: split, onDone: reopen });
+    openEditor(root, db, { mode: 'fork', source: split, onDone: onPlansChanged });
   });
   root.querySelector('[data-action="plan-edit"]')?.addEventListener('click', () => {
-    openEditor(root, db, { mode: 'edit', source: split, onDone: reopen });
+    openEditor(root, db, { mode: 'edit', source: split, onDone: onPlansChanged });
   });
   root.querySelector('[data-action="plan-delete"]')?.addEventListener('click', () => {
     if (!confirm(`Delete "${split.name}"? This removes it from your plans on all your devices.`)) return;
@@ -129,11 +122,11 @@ export function render(root, db, handlers) {
     selectedDayId = null;
     if (settings.activeSplitId === split.id) {
       // Fall back to another of the user's plans (built-ins aren't shown now);
-      // if none remain, reopen() renders the empty state.
+      // if none remain, the repaint shows the empty state.
       const fallback = visible.find(s => s.id !== split.id);
       if (fallback) store.updateSettings({ activeSplitId: fallback.id });
     }
-    reopen();
+    onPlansChanged();
   });
 }
 

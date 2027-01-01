@@ -7,13 +7,14 @@ import * as plan from './views/plan.js';
 import * as log from './views/log.js';
 import * as history from './views/history.js';
 import * as library from './views/library.js';
+import { isEditing, resumeEditor, setEditorDb } from './views/plan-editor.js';
 import { initPicker } from './views/picker.js';
 import { initExerciseDetail } from './views/exercise-detail.js';
 import { initChatBubble } from './views/chat-bubble.js';
 import * as sync from './sync.js';
 
 const VIEWS = {
-  plan: (root, db) => plan.render(root, db, { onStartSession: startSession }),
+  plan: (root, db) => plan.render(root, db, { onStartSession: startSession, onPlansChanged: repaintPlan }),
   log: (root, db) => log.render(root, db, { onFinish: () => show('history') }),
   history: (root, db) => history.render(root, db),
   library: (root, db) => library.render(root, db)
@@ -27,11 +28,15 @@ const viewEl = document.getElementById('view');
 const bannerEl = document.getElementById('banner');
 
 let appStarted = false;
-async function startApp() {
+let appUserId = null;
+async function startApp(user) {
   if (appStarted) return;
   appStarted = true;
+  appUserId = user.id;
   document.body.classList.remove('gated');
   try {
+    // Before anything reads the log: make sure it's this person's.
+    store.claimFor(user.id);
     // Boot fail-closed on the mirrored per-user profile (defaults to the
     // restrictive l5s1 until the authoritative value is confirmed below), so a
     // restricted user never briefly loads the extended library.
@@ -43,8 +48,8 @@ async function startApp() {
     mount(viewEl, html`<div class="banner warn">
       <span class="icon">!</span>
       <div>
-        <strong>Couldn't load the data files.</strong>
-        This page has to be served over HTTP — ES modules and fetch both refuse
+        <strong>Couldn't start the app.</strong>
+        If you're offline, reconnect and reload. When running it locally: this page has to be served over HTTP — ES modules and fetch both refuse
         <code>file://</code>. From the project root run
         <code>python3 -m http.server 8080</code> and open
         <code>http://localhost:8080</code>.
@@ -63,9 +68,10 @@ async function startApp() {
     // A sync PULL merged plans/sessions ('import'). db.splits was folded before
     // the pull, so re-fold the plans in and repaint the Plan tab if it's showing
     // — otherwise a fresh device's just-pulled plans stay invisible until reload.
+    // Never over an open editor: that would throw away the unsaved edit.
     if (reason === 'import') {
       db = withUserPlans(db, store.getLivePlans());
-      if (current === 'plan') { show('plan'); return; }
+      if (current === 'plan' && !isEditing()) { show('plan'); return; }
     }
     // Re-render the set counter in the tab strip without rebuilding the view,
     // so typing in an input doesn't lose focus.
@@ -148,6 +154,7 @@ async function resolveUserProfile() {
     try { next = await loadData(row.profileId); } catch { return; }
     if (seq !== loadSeq) return;
     db = withUserPlans(next, store.getLivePlans());
+    setEditorDb(db);
     changed = true;
   }
   // One-time: seed the profile's starter plans into the user's own plans, so
@@ -161,28 +168,23 @@ async function resolveUserProfile() {
     changed = true;
   }
   if (migrateSeededPlans()) changed = true;
-  if (changed) { mount(bannerEl, issuesBanner(db.issues)); show(current); }
+  if (changed) {
+    mount(bannerEl, issuesBanner(db.issues));
+    if (!(current === 'plan' && isEditing())) show(current);
+  }
 }
 
 // Content refresh for a starter that shipped before it was final. seedPlan is
 // one-shot (it never overwrites an existing copy), so a user who already seeded
 // an early version is stuck on it. This pushes the current template onto that
-// copy, stamped now so last-write-wins + sync carry it to their other devices.
-// The `rev` marker lives ON THE PLAN, not a device flag, so a device that later
-// pulls the migrated (or since-edited) copy sees the rev and won't clobber it.
+// copy — but only while it's untouched. A plan the user has edited is theirs,
+// whatever its rev says (see store.refreshSeed).
 const STARTER_REVS = { 'starter-noa-4': 2 };
 function migrateSeededPlans() {
   let changed = false;
   for (const [id, rev] of Object.entries(STARTER_REVS)) {
-    const cur = store.getPlans().find(p => p.id === id);
-    if (!cur || cur.deleted || (cur.rev ?? 0) >= rev) continue;
-    const tpl = (db.builtinSplits ?? []).find(s => `starter-${s.id}` === id);
-    if (!tpl) continue;
-    store.savePlan({
-      id, rev, profileId: cur.profileId ?? db.profile?.id,
-      name: tpl.name, daysPerWeek: tpl.daysPerWeek, cycle: tpl.cycle, days: tpl.days
-    });
-    changed = true;
+    const tpl = starterPlansFor(db).find(p => p.id === id);
+    if (tpl && store.refreshSeed(tpl, rev)) changed = true;
   }
   if (changed) db = withUserPlans(db, store.getLivePlans());
   return changed;
@@ -238,11 +240,22 @@ function renderTabs() {
 function show(name) {
   current = name;
   renderTabs();
-  VIEWS[name](viewEl, db);
+  // Each view gets its own container, so the listeners it binds there go away with
+  // it instead of staying live on #view and firing on other tabs.
+  const root = document.createElement('div');
+  viewEl.replaceChildren(root);
+  if (name === 'plan' && isEditing()) resumeEditor(root);
+  else VIEWS[name](root, db);
   window.scrollTo({ top: 0 });
 }
 
-function startSession(splitId, dayId, prescriptions) {
+/** Plans were saved or deleted in the Plan tab: fold them in and repaint. */
+function repaintPlan() {
+  db = withUserPlans(db, store.getLivePlans());
+  show('plan');
+}
+
+function startSession(splitId, dayId, prescriptions, names) {
   // Defence-in-depth for the constraint model: never start a session from a plan
   // that prescribes a movement outside the currently loaded (permitted) library.
   // The Plan view already disables the button; this refuses if it's reached anyway.
@@ -250,7 +263,7 @@ function startSession(splitId, dayId, prescriptions) {
     alert('This plan has exercises outside your current restrictions. Edit it before starting.');
     return;
   }
-  store.startSession(splitId, dayId, prescriptions);
+  store.startSession(splitId, dayId, prescriptions, names);
   show('log');
 }
 
@@ -262,6 +275,7 @@ async function changeProfile(profileId) {
   const next = await loadData(profileId);
   if (seq !== loadSeq) return;
   db = withUserPlans(next, store.getLivePlans());
+  setEditorDb(db);
   mount(bannerEl, issuesBanner(db.issues));
   show(current);
 }
@@ -385,8 +399,12 @@ function wireAccount() {
       }
     });
     accountBody.querySelector('[data-action="signout"]')?.addEventListener('click', async () => {
-      await sync.signOut();
-      renderAccount();
+      try {
+        await sync.signOut();
+        renderAccount();
+      } catch (err) {
+        alert(`Could not sign out: ${err.message}`);
+      }
     });
     accountBody.querySelector('[data-action="sync"]')?.addEventListener('click', async () => {
       try {
@@ -472,21 +490,22 @@ async function boot() {
     showGate('Sign-in is unavailable (the auth library did not load). Reload to try again.');
     return;
   }
-  const signedIn = !!(await sync.user());
-  if (signedIn) await startApp();
-  else showGate();
-
-  // React to later auth changes: a landing magic link starts the app; a
-  // sign-out reloads to the gate (clean teardown of a running app).
-  sync.onChange(async () => {
-    const nowIn = !!(await sync.user());
-    if (nowIn && !appStarted) {
+  // React to auth changes: a landing magic link starts the app; a sign-out, or a
+  // different person signing in, reloads for a clean teardown of the running one.
+  // Registered before the first check so nothing that happens during boot is missed.
+  const check = async () => {
+    const u = await sync.user();
+    if (appStarted) {
+      if (u?.id !== appUserId) location.reload();
+    } else if (u) {
       document.getElementById('auth-gate').hidden = true;
-      await startApp();
-    } else if (!nowIn && appStarted) {
-      location.reload();
+      await startApp(u);
+    } else {
+      showGate();
     }
-  });
+  };
+  sync.onChange(check);
+  await check();
 }
 
 boot();

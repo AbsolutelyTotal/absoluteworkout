@@ -26,8 +26,8 @@ export default {
     if (!user) return json({ error: 'invalid session' }, 401, cors);
 
     // --- per-user daily rate limit (KV) — an open LLM proxy is a credit drain.
-    //     Check before; the counter is incremented only after a successful
-    //     answer (below), so failed/timed-out calls don't burn the allowance. ---
+    //     Check before; the counter is incremented once the model has run
+    //     (below), so an unavailable model doesn't burn the allowance. ---
     if (await overDailyLimit(env, user.id)) {
       return json({ error: 'daily question limit reached — try tomorrow' }, 429, cors);
     }
@@ -91,11 +91,12 @@ export default {
       // Don't leak internal error text to the client.
       return json({ error: 'The chat model is unavailable right now.' }, 502, cors);
     }
-    // An empty answer is a failure, not a turn: don't record use, and return an
+    // The model ran, so tokens were spent, whether or not text came back.
+    await recordUse(env, user.id);
+    // An empty answer is a failure, not a turn: return an
     // error so the client shows a retry hint instead of banking a dead bubble
     // (which would also poison the follow-up history sent back next turn).
     if (!answer) return json({ error: 'No answer came back — try rephrasing.' }, 502, cors);
-    await recordUse(env, user.id);               // count successes only
     return json({ answer }, 200, cors);
   }
 };

@@ -38,42 +38,12 @@ export function render(root, db, { onFinish }) {
     return;
   }
 
+  // The plan may have been edited or deleted since this session started. It is
+  // only a fallback (for sessions older than the snapshot), never a requirement.
+  const names = store.sessionNames(db, session);
   const split = db.splitById[session.splitId];
   const day = split ? dayOf(split, session.dayId) : null;
-
-  // The split or day this session was started from no longer exists. Offer a way
-  // out rather than rendering a session that can't be completed coherently.
-  if (!day) {
-    mount(root, html`<div class="stack">
-      <div class="banner warn">
-        <span class="icon">!</span>
-        <div>
-          <strong>This session references a plan that's changed.</strong>
-          It was started from <code>${session.splitId}</code> / <code>${session.dayId}</code>,
-          which is no longer in <code>data/splits.json</code>.
-          Finish it to keep the sets you logged, or discard it.
-        </div>
-      </div>
-      <div class="card row">
-        <button class="btn primary" data-action="finish">Finish and keep sets</button>
-        <button class="btn danger" data-action="discard">Discard</button>
-      </div>
-    </div>`);
-    root.querySelector('[data-action="finish"]').addEventListener('click', () => {
-      store.finishSession(session.id);
-      onFinish();
-    });
-    root.querySelector('[data-action="discard"]').addEventListener('click', () => {
-      if (confirm('Discard this session? Logged sets will be lost.')) {
-        store.discardSession(session.id);
-        onFinish();
-      }
-    });
-    return;
-  }
-
-  const prescriptions = prescriptionsOf(day);
-  const byId = Object.fromEntries(prescriptions.map(p => [p.exerciseId, p]));
+  const byId = Object.fromEntries((day ? prescriptionsOf(day) : []).map(p => [p.exerciseId, p]));
 
   const totalSets = session.entries.reduce((a, e) => a + e.sets.length, 0);
   const doneSets = session.entries.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0);
@@ -83,14 +53,14 @@ export function render(root, db, { onFinish }) {
       <div class="card">
         <div class="spread">
           <div>
-            <h2>${day?.name ?? session.dayId}</h2>
-            <div class="ex-sub">${`${split?.name ?? session.splitId} · started ${startedAt(session)}`}</div>
+            <h2>${names.day}</h2>
+            <div class="ex-sub">${`${names.split} · started ${startedAt(session)}`}</div>
           </div>
           <span class="badge" data-role="counter">${`${doneSets}/${totalSets} sets`}</span>
         </div>
       </div>
 
-      ${session.entries.map(entry => entryCard(db, session, entry, byId[entry.substitutedFor ?? entry.exerciseId], settings))}
+      ${session.entries.map(entry => entryCard(db, session, entry, entry.target ?? byId[entry.substitutedFor ?? entry.exerciseId], settings))}
 
       <button class="btn add-exercise" type="button" data-action="add-exercise">
         + Add an exercise
@@ -113,15 +83,16 @@ export function render(root, db, { onFinish }) {
           </button>
           <button class="btn danger" data-action="discard">Discard</button>
         </div>
-        ${doneSets === 0
-          ? html`<div class="ex-sub" style="margin-top:8px">Tick at least one set to finish.</div>`
-          : html`<div class="ex-sub" style="margin-top:8px">Unticked sets are dropped on finish.</div>`}
+        <div class="ex-sub" data-role="finish-hint" style="margin-top:8px">${finishHint(doneSets)}</div>
       </div>
     </div>
   `);
 
   wire(root, db, session, onFinish, rerender, signal);
 }
+
+const finishHint = (done) =>
+  (done === 0 ? 'Tick at least one set to finish.' : 'Unticked sets are dropped on finish.');
 
 /** Repaints only the bits that depend on how many sets are done. */
 function syncChrome(root, session) {
@@ -133,6 +104,9 @@ function syncChrome(root, session) {
 
   const finish = root.querySelector('[data-action="finish"]');
   if (finish) finish.disabled = done === 0;
+
+  const hint = root.querySelector('[data-role="finish-hint"]');
+  if (hint) hint.textContent = finishHint(done);
 }
 
 /** What this set was last time, shown per row. A single summary line above the
@@ -195,7 +169,7 @@ function entryCard(db, session, entry, prescription, settings) {
           ${nameHead(name)}${html`<span class="name-tail">${nameTail(name)}<span class="info-dot">i</span></span>`}
         </button>
         <div class="ex-sub">
-          ${prescription ? `${prescription.sets} x ${prescription.reps}` : 'added'}
+          ${prescription ? `${prescription.sets} x ${prescription.reps}` : entry.addedDuringSession ? 'added' : ''}
           ${prescription?.tempo ? ` · ${prescription.tempo}` : ''}
           ${ex?.unilateral ? ' · per side' : ''}
         </div>
@@ -331,6 +305,11 @@ function wire(root, db, session, onFinish, rerender, signal) {
     }
 
     if (e.target.closest('[data-action="finish"]')) {
+      // Reps typed but never ticked usually means a forgotten tick, not a skipped set.
+      const unticked = session.entries.flatMap(x => x.sets).filter(x => !x.done && x.reps != null).length;
+      if (unticked && !confirm(
+        `${unticked} set${unticked === 1 ? ' has' : 's have'} reps filled in but ${unticked === 1 ? "isn't" : "aren't"} ticked, and will be dropped. Finish anyway?`
+      )) return;
       store.finishSession(session.id, { notes: session.notes, bodyweight: session.bodyweight });
       onFinish();
       return;

@@ -96,7 +96,11 @@ export const fmt = {
    *  reads as false precision. */
   sets: (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1)),
   tonnage: (n, unit) => (n >= 1000 ? `${(n / 1000).toFixed(1)}t` : `${Math.round(n)}${unit}`),
-  rest: (s) => (s == null ? '' : s >= 60 ? `${Math.round(s / 60)}m rest` : `${s}s rest`),
+  rest: (s) => {
+    if (s == null) return '';
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${[m ? `${m}m` : '', sec || !m ? `${sec}s` : ''].filter(Boolean).join(' ')} rest`;
+  },
   date: (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 };
 

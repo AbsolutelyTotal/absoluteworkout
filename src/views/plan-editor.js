@@ -32,9 +32,28 @@ export function openEditor(rootEl, database, { source = null, mode = 'new', onDo
   renderEditor();
 }
 
+/** True while there is an unfinished edit. Callers must not render the Plan view
+ *  over it, and should bring it back with resumeEditor() instead. */
+export const isEditing = () => plan !== null;
+
+/** Re-mount the edit in progress into a (new) root, e.g. after a tab change. */
+export function resumeEditor(rootEl) { root = rootEl; renderEditor(); }
+
+/** The library changed underneath the edit. Swapped without a repaint, so typing
+ *  isn't interrupted, and the picker only ever offers what's permitted now. */
+export function setEditorDb(database) {
+  if (!plan) return;
+  db = database;
+  plan.profileId = db.profile?.id;
+}
+
 function build(source, mode) {
   if (source && mode === 'edit') return normalize(source, source.id);
-  if (source) return { ...normalize(source, uid(12)), name: `${source.name ?? 'Plan'} (copy)` };
+  if (source) {
+    const copy = { ...normalize(source, uid(12)), name: `${source.name ?? 'Plan'} (copy)` };
+    delete copy.rev;   // template revision belongs to the original starter
+    return copy;
+  }
   const dayId = uid();
   return {
     id: uid(12), profileId: db.profile?.id, name: 'New plan',
@@ -42,20 +61,32 @@ function build(source, mode) {
   };
 }
 
-/** Coerce any split/plan into the flat editor shape (day.items, no blocks). */
+/** Coerce any split/plan into the flat editor shape (day.items, no blocks).
+ *  Everything the editor has no control for — notes, focus, tempo, intensity, the
+ *  starter `rev` — is carried through untouched, so saving can only change what
+ *  was actually edited. Each item remembers the block it came from. */
 function normalize(s, id) {
   return {
+    ...structuredClone(s),
     id, profileId: db.profile?.id, name: s.name ?? 'Plan',
-    days: (s.days ?? []).map(d => ({
+    days: (s.days ?? []).map(({ blocks, ...d }) => ({
+      ...structuredClone(d),
       id: d.id || uid(), name: d.name ?? 'Day',
-      items: (d.blocks ?? []).flatMap(b => b.items ?? []).map(it => ({
-        exerciseId: it.exerciseId,
-        sets: it.sets ?? 3, reps: it.reps ?? '8-10', restSeconds: it.restSeconds ?? 120,
-        ...(it.tempo ? { tempo: it.tempo } : {}),
-        ...(it.supersetWith ? { supersetWith: it.supersetWith } : {})   // no UI for it; carry it through so edits don't drop the pairing
-      }))
+      items: (blocks ?? []).flatMap(({ items, ...block }) =>
+        (items ?? []).map(it => ({ sets: 3, reps: '8-10', ...structuredClone(it), block })))
     }))
   };
+}
+
+/** Regroup a day's flat list into blocks: one per run of items sharing a block. */
+function toBlocks(items) {
+  const out = [];
+  let current = null;
+  for (const { block, ...it } of items) {
+    if (!out.length || block !== current) { out.push({ ...block, items: [] }); current = block; }
+    out.at(-1).items.push(it);
+  }
+  return out.length ? out : [{ name: '', items: [] }];
 }
 
 const curDay = () => plan.days.find(d => d.id === activeDayId) ?? plan.days[0];
@@ -125,7 +156,7 @@ function exItem(it, i, n) {
     <div class="pe-params">
       <label>sets <input class="field pe-num" type="number" inputmode="numeric" min="1" max="10" data-field="sets" value="${it.sets}"></label>
       <label>reps <input class="field pe-reps" type="text" data-field="reps" value="${it.reps}"></label>
-      <label>rest <input class="field pe-num" type="number" inputmode="numeric" min="0" max="900" step="15" data-field="restSeconds" value="${it.restSeconds}"><span class="pe-unit">s</span></label>
+      <label>rest <input class="field pe-num" type="number" inputmode="numeric" min="0" max="900" step="15" data-field="restSeconds" value="${it.restSeconds ?? ''}"><span class="pe-unit">s</span></label>
       <div class="pe-reorder">
         <button class="pe-btn" type="button" data-action="ex-up" ${i <= 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
         <button class="pe-btn" type="button" data-action="ex-down" ${i >= n - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
@@ -141,8 +172,16 @@ function wire() {
   wiring = new AbortController();
   const sig = { signal: wiring.signal };
   root.addEventListener('input', onInput, sig);   // model-only, no re-render
+  // On leaving a field, show what was actually kept (clamped, or unchanged if blank).
+  root.addEventListener('change', (e) => {
+    const field = e.target.dataset.field;
+    const item = field && itemOf(e.target);
+    if (item) e.target.value = item[field] ?? '';
+  }, sig);
   root.addEventListener('click', onClick, sig);
 }
+
+const itemOf = (el) => curDay().items[Number(el.closest('.pe-item')?.dataset.i)];
 
 function onInput(e) {
   const t = e.target;
@@ -150,9 +189,11 @@ function onInput(e) {
   if (t.matches('[data-role="day-name"]')) { curDay().name = t.value; return; }
   const field = t.dataset.field;
   if (!field) return;
-  const item = curDay().items[Number(t.closest('.pe-item')?.dataset.i)];
+  const item = itemOf(t);
   if (!item) return;
   if (field === 'reps') item.reps = t.value.slice(0, 12);
+  // Number('') is 0, so a cleared field has to be handled before clamping.
+  else if (t.value.trim() === '') { if (field === 'restSeconds') delete item.restSeconds; }
   else if (field === 'sets') item.sets = clampInt(t.value, 1, 10, item.sets);
   else if (field === 'restSeconds') item.restSeconds = clampInt(t.value, 0, 900, item.restSeconds);
 }
@@ -181,7 +222,11 @@ function onClick(e) {
     case 'day-up': return moveDay(day, -1);
     case 'day-down': return moveDay(day, +1);
     case 'ex-add': return addExercise(day);
-    case 'ex-remove': { day.items.splice(iOf(e.target), 1); return renderEditor(); }
+    case 'ex-remove': {
+      const [gone] = day.items.splice(iOf(e.target), 1);
+      for (const it of day.items) if (it.supersetWith === gone?.exerciseId) delete it.supersetWith;
+      return renderEditor();
+    }
     case 'ex-up': return moveItem(day, iOf(e.target), -1);
     case 'ex-down': return moveItem(day, iOf(e.target), +1);
   }
@@ -197,7 +242,11 @@ function moveDay(day, dir) {
 function moveItem(day, i, dir) {
   const j = i + dir;
   if (j < 0 || j >= day.items.length) return;
-  [day.items[i], day.items[j]] = [day.items[j], day.items[i]];
+  const a = day.items[i], b = day.items[j];
+  // Blocks belong to positions: crossing a boundary moves the exercise into the
+  // neighbouring block rather than splitting that block in two.
+  [a.block, b.block] = [b.block, a.block];
+  [day.items[i], day.items[j]] = [b, a];
   renderEditor();
 }
 
@@ -206,7 +255,11 @@ function addExercise(day) {
     db, title: 'Add exercise',
     exclude: day.items.map(it => it.exerciseId),
     onPick: (id) => {
-      day.items.push({ exerciseId: id, sets: 3, reps: '8-10', restSeconds: 120 });
+      const last = day.items.at(-1)?.block;
+      day.items.push({
+        exerciseId: id, sets: 3, reps: '8-10', restSeconds: 120,
+        block: last && !last.name ? last : { name: '' }   // never guess it into a named block
+      });
       renderEditor();
     }
   });
@@ -214,18 +267,12 @@ function addExercise(day) {
 
 function save() {
   const clean = {
-    id: plan.id,
-    profileId: plan.profileId,
+    ...plan,
     name: (plan.name || '').trim().slice(0, 60) || 'Untitled plan',
     daysPerWeek: plan.days.length,
     cycle: plan.days.map(d => d.id),
-    days: plan.days.map(d => ({
-      id: d.id, name: (d.name || 'Day').trim().slice(0, 40),
-      blocks: [{ name: '', items: d.items.map(it => ({
-        exerciseId: it.exerciseId, sets: it.sets, reps: it.reps, restSeconds: it.restSeconds,
-        ...(it.tempo ? { tempo: it.tempo } : {}),
-        ...(it.supersetWith ? { supersetWith: it.supersetWith } : {})
-      })) }]
+    days: plan.days.map(({ items, ...d }) => ({
+      ...d, name: (d.name || 'Day').trim().slice(0, 40), blocks: toBlocks(items)
     }))
   };
   store.savePlan(clean);

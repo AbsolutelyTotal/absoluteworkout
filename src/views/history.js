@@ -3,7 +3,7 @@
 
 import { html, mount, tile, fmt, volumeRow, trendChart } from '../ui.js';
 import {
-  actualSets, plannedWeeklySets, groupByWeek, weekKey, addDays, tonnage,
+  activeSplit, plannedSetCount, actualSets, plannedWeeklySets, groupByWeek, weekKey, addDays, tonnage,
   personalRecords, weekStreak
 } from '../data.js';
 import * as store from '../store.js';
@@ -26,7 +26,7 @@ export function render(root, db) {
   const weeks = groupByWeek(sessions, startsOn);
   const thisWeekKey = weekKey(store.localDate(), startsOn);
   const thisWeek = weeks.get(thisWeekKey) ?? [];
-  const split = db.splitById[settings.activeSplitId] ?? db.splits[0];
+  const split = activeSplit(db, settings.activeSplitId);
 
   mount(root, html`
     <div class="stack">
@@ -66,7 +66,7 @@ function weekDetail(db, thisWeek, settings, thisWeekKey) {
   if (!thisWeek.length) {
     return html`<div class="card"><div class="ex-sub">Nothing logged this week yet.</div></div>`;
   }
-  const dayName = (s) => db.splitById[s.splitId]?.days.find(d => d.id === s.dayId)?.name ?? s.dayId;
+  const dayName = (s) => store.sessionNames(db, s).day;
 
   return html`<div class="card">
     <div class="spread">
@@ -115,7 +115,7 @@ function tiles(db, sessions, thisWeek, settings, startsOn, thisWeekKey) {
  */
 function volumeCard(db, split, thisWeek, settings) {
   const actual = actualSets(db, thisWeek);
-  const planned = plannedWeeklySets(db, split);
+  const planned = split ? plannedWeeklySets(db, split) : {};
 
   // Show every muscle the split intends to train, even at zero — a muscle
   // missing from the list is the thing you most want to notice.
@@ -135,8 +135,11 @@ function volumeCard(db, split, thisWeek, settings) {
     ...ids.map(id => Math.max(actual[id] ?? 0, planned[id] ?? 0)), 1
   ) * 1.08;
 
-  const totalPlanned = Object.values(planned).reduce((a, b) => a + b, 0);
-  const totalActual = ids.reduce((a, id) => a + (actual[id] ?? 0), 0);
+  // Real sets, not the per-muscle credits charted below: those count one bench
+  // set again for every muscle it works.
+  const totalPlanned = plannedSetCount(split);
+  const totalActual = thisWeek.reduce((a, s) =>
+    a + s.entries.reduce((b, e) => b + e.sets.filter(x => x.done).length, 0), 0);
 
   return html`<div class="card">
     <div class="spread">
@@ -144,8 +147,8 @@ function volumeCard(db, split, thisWeek, settings) {
       <span class="badge">${`${fmt.sets(totalActual)} / ${fmt.sets(totalPlanned)} sets`}</span>
     </div>
     <div class="ex-sub" style="margin-bottom:10px">
-      Bar is what you did; the marker is what ${split.name} prescribes for a full
-      week. Primary movers count as one set, secondary as a half.
+      ${split ? `Bar is what you did; the marker is what ${split.name} prescribes for a full week.` : 'Bar is what you did.'}
+      Primary movers count as one set, secondary as a half.
     </div>
     ${ids.map(id => volumeRow(db.muscleById[id].name, actual[id] ?? 0, planned[id] ?? 0, scaleMax))}
   </div>`;
@@ -218,13 +221,12 @@ function sessionsCard(db, sessions) {
       <thead><tr><th>Date</th><th>Day</th><th>Sets</th><th>Notes</th><th></th></tr></thead>
       <tbody>
         ${rows.map(s => {
-          const split = db.splitById[s.splitId];
-          const day = split?.days.find(d => d.id === s.dayId);
+          const dayName = store.sessionNames(db, s).day;
           const sets = s.entries.reduce((a, e) => a + e.sets.length, 0);
-          const label = `${day?.name ?? s.dayId} on ${fmt.date(s.date)}`;
+          const label = `${dayName} on ${fmt.date(s.date)}`;
           return html`<tr>
             <td>${fmt.date(s.date)}</td>
-            <td class="name">${day?.name ?? s.dayId}</td>
+            <td class="name">${dayName}</td>
             <td>${sets}</td>
             <td class="name">${s.notes ?? ''}</td>
             <td><button class="btn sm danger" type="button" data-action="delete-session"
