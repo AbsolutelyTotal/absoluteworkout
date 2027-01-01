@@ -2,8 +2,8 @@
 // sets: big tap targets, numeric keypads, last session's numbers visible so you
 // know what to beat. Every keystroke persists; there is no save button.
 
-import { html, mount, fmt, CHECK_SVG } from '../ui.js';
-import { dayOf, prescriptionsOf, readyForMore, demoFor } from '../data.js';
+import { html, mount, fmt, setText, CHECK_SVG } from '../ui.js';
+import { dayOf, prescriptionsOf, readyForMore, demoFor, isTimed, timedTarget } from '../data.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import { openPicker } from './picker.js';
 import { openExerciseDetail } from './exercise-detail.js';
@@ -132,10 +132,10 @@ function syncChrome(root, session) {
 
 /** What this set was last time, shown per row. A single summary line above the
  *  grid was too easy to miss when you're mid-set and looking at one row. */
-function prevSet(last, i, unit) {
+function prevSet(last, i, unit, timed) {
   const s = last?.sets?.[i];
   if (!s || s.weight == null && s.reps == null) return '';
-  return `${s.weight ?? '—'}${unit}×${s.reps ?? '—'}`;
+  return setText(s, unit, timed);
 }
 
 function startedAt(session) {
@@ -157,7 +157,8 @@ function entryCard(db, session, entry, prescription, settings) {
   const ex = db.exerciseById[entry.exerciseId];
   const name = ex?.name ?? entry.exerciseId;
   const last = store.lastPerformance(entry.exerciseId, entry.variant);
-  const more = readyForMore(prescription, store.pastSets(entry.exerciseId, entry.variant));
+  const more = readyForMore(prescription, store.pastSets(entry.exerciseId, entry.variant), !!entry.timed);
+  const count = entry.timed ? 'seconds' : 'reps';
 
   // The exercise was removed from the library after this session started.
   if (!ex) {
@@ -188,9 +189,9 @@ function entryCard(db, session, entry, prescription, settings) {
           ${nameHead(name)}${html`<span class="name-tail">${nameTail(name)}<span class="info-dot">i</span></span>`}
         </button>
         <div class="ex-sub">
-          ${prescription ? `${prescription.sets} x ${prescription.reps}` : entry.addedDuringSession ? 'added' : ''}
+          ${prescription ? targetText(prescription, entry) : entry.addedDuringSession ? 'added' : ''}
           ${prescription?.tempo ? ` · ${prescription.tempo}` : ''}
-          ${ex?.unilateral ? ' · per side' : ''}
+          ${ex?.unilateral && !/per side/.test(prescription?.reps) ? ' · per side' : ''}
         </div>
         ${entry.substitutedFor
           ? html`<div class="ex-sub">${`swapped in for ${db.exerciseById[entry.substitutedFor]?.name ?? entry.substitutedFor}`}</div>`
@@ -198,8 +199,8 @@ function entryCard(db, session, entry, prescription, settings) {
         ${entry.supersetWith
           ? html`<div class="ex-sub">${`superset with ${db.exerciseById[entry.supersetWith]?.name ?? entry.supersetWith}`}</div>`
           : ''}
-        ${last ? html`<div class="ex-sub">${lastLine(last, settings.unit)}</div>` : ''}
-        ${more ? html`<div class="more-hint">${`↑ ${more.reps}+ reps on every set at ${more.weight}${settings.unit}, twice in a row. Ready for a small step up?`}</div>` : ''}
+        ${last ? html`<div class="ex-sub">${lastLine(last, settings.unit, entry.timed)}</div>` : ''}
+        ${more ? html`<div class="more-hint">${`↑ ${more.reps}+ ${count} on every set at ${more.weight}${settings.unit}, twice in a row. Ready for a small step up?`}</div>` : ''}
         ${entry.addedDuringSession ? html`<div class="ex-sub">added this session</div>` : ''}
         ${demoFor(ex, entry.variant)
           ? html`<a class="demo-link" href="${demoFor(ex, entry.variant)}" target="_blank" rel="noopener">▶ form demo</a>`
@@ -226,7 +227,7 @@ function entryCard(db, session, entry, prescription, settings) {
     <div class="sets-grid">
       <div></div>
       <div class="col-label">${settings.unit}</div>
-      <div class="col-label">reps</div>
+      <div class="col-label">${entry.timed ? 'sec' : 'reps'}</div>
       <div></div>
       <div class="col-label prev">last</div>
       ${entry.sets.map((set, i) => html`
@@ -238,12 +239,12 @@ function entryCard(db, session, entry, prescription, settings) {
         <input type="number" inputmode="numeric" step="1" data-field="reps" data-set="${i}"
                class="${set.done ? 'logged' : ''}"
                value="${set.reps ?? ''}" placeholder="${placeholderFor(last, i, 'reps')}"
-               aria-label="${`Set ${i + 1} reps`}">
+               aria-label="${`Set ${i + 1} ${count}`}">
         <button class="set-done" type="button" data-action="done" data-set="${i}"
                 aria-pressed="${String(set.done)}" aria-label="${`Mark set ${i + 1} done`}">
           ${CHECK_SVG}
         </button>
-        <div class="prev-set">${prevSet(last, i, settings.unit)}</div>
+        <div class="prev-set">${prevSet(last, i, settings.unit, entry.timed)}</div>
       `)}
     </div>
 
@@ -259,9 +260,17 @@ function placeholderFor(last, i, field) {
   return set?.[field] != null ? String(set[field]) : '';
 }
 
-function lastLine(last, unit) {
+/** The plan's target. After a swap between a timed and a counted exercise the
+ *  number belongs to the other kind, so it's converted or left out. */
+function targetText(target, entry) {
+  if (entry.timed) return `${target.sets} x ${timedTarget(target.reps)}`;
+  if (entry.substitutedFor && isTimed(entry.substitutedFor)) return `${target.sets} sets`;
+  return `${target.sets} x ${target.reps}`;
+}
+
+function lastLine(last, unit, timed) {
   const summary = last.sets
-    .map(s => (s.weight != null && s.reps != null ? `${s.weight}${unit}x${s.reps}` : '—'))
+    .map(s => (timed ? setText(s, unit, true) : s.weight != null && s.reps != null ? `${s.weight}${unit}x${s.reps}` : '—'))
     .join('  ');
   return `last ${fmt.date(last.date)}${last.unspecified ? ' (type not recorded)' : ''}: ${summary}`;
 }
@@ -348,7 +357,7 @@ function wire(root, db, session, onFinish, rerender, signal) {
       // Reps typed but never ticked usually means a forgotten tick, not a skipped set.
       const unticked = session.entries.flatMap(x => x.sets).filter(x => !x.done && x.reps != null).length;
       if (unticked && !confirm(
-        `${unticked} set${unticked === 1 ? ' has' : 's have'} reps filled in but ${unticked === 1 ? "isn't" : "aren't"} ticked, and will be dropped. Finish anyway?`
+        `${unticked} set${unticked === 1 ? ' has' : 's have'} numbers filled in but ${unticked === 1 ? "isn't" : "aren't"} ticked, and will be dropped. Finish anyway?`
       )) return;
       store.finishSession(session.id, { notes: session.notes, bodyweight: session.bodyweight });
       onFinish();

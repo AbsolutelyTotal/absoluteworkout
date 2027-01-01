@@ -2,7 +2,7 @@
 // from the JSON files, so: version the shape, migrate explicitly, and always
 // offer an export.
 
-import { canonical } from './data.js';
+import { canonical, isTimed } from './data.js';
 
 const KEY = 'absoluteworkout.v1';
 const VERSION = 1;
@@ -214,6 +214,9 @@ function lastVariant(exerciseId) {
   return entry ? { variant: entry.variant } : {};
 }
 
+/** Marks an entry whose sets hold seconds. */
+const timedMark = (exerciseId) => (isTimed(exerciseId) ? { timed: true } : {});
+
 /** `names` ({ splitName, dayName }) and each entry's `target` are snapshots: the
  *  plan can be edited or deleted mid-workout, or any time later, and neither the
  *  session in progress nor its history may depend on it still existing. */
@@ -233,6 +236,7 @@ export function startSession(splitId, dayId, prescriptions, names = {}) {
     entries: prescriptions.map(p => ({
       exerciseId: p.exerciseId,
       ...lastVariant(p.exerciseId),
+      ...timedMark(p.exerciseId),
       ...(p.supersetWith ? { supersetWith: p.supersetWith } : {}),   // keep the pairing so the Log can show it
       target: { sets: p.sets, reps: p.reps, ...(p.tempo ? { tempo: p.tempo } : {}) },
       sets: Array.from({ length: p.sets }, () => ({ weight: null, reps: null, done: false }))
@@ -286,6 +290,7 @@ export function addExercise(sessionId, exerciseId, sets = 3) {
   session.entries.push({
     exerciseId,
     ...lastVariant(exerciseId),
+    ...timedMark(exerciseId),
     addedDuringSession: true,
     sets: Array.from({ length: sets }, () => ({ weight: null, reps: null, done: false }))
   });
@@ -314,7 +319,8 @@ export function substitute(sessionId, fromExerciseId, toExerciseId) {
   const planned = entry.substitutedFor ?? fromExerciseId;
   entry.exerciseId = toExerciseId;
   delete entry.variant;
-  Object.assign(entry, lastVariant(toExerciseId));
+  delete entry.timed;
+  Object.assign(entry, lastVariant(toExerciseId), timedMark(toExerciseId));
   if (planned === toExerciseId) delete entry.substitutedFor;   // swapped back
   else entry.substitutedFor = planned;
   // A superset partner follows the swap rather than naming a movement that's gone.
@@ -399,7 +405,9 @@ export function sessionNames(db, session) {
   };
 }
 
-/** Completed entries for an exercise, newest first: [{ date, variant, sets }]. */
+/** Completed entries for an exercise, newest first: [{ date, variant, sets }].
+ *  Reps logged before it became timed say nothing about seconds, so only their
+ *  weight is kept. */
 function pastEntries(exerciseId) {
   const id = canonical(exerciseId).exerciseId;
   const out = [];
@@ -407,7 +415,10 @@ function pastEntries(exerciseId) {
     if (!s.completedAt) continue;
     for (const e of s.entries) {
       const c = canonical(e.exerciseId, e.variant);
-      if (c.exerciseId === id && e.sets.length) out.unshift({ date: s.date, variant: c.variant, sets: e.sets });
+      if (c.exerciseId === id && e.sets.length) {
+        const sets = isTimed(id) && !e.timed ? e.sets.map(x => ({ ...x, reps: null })) : e.sets;
+        out.unshift({ date: s.date, variant: c.variant, sets });
+      }
     }
   }
   return out;
