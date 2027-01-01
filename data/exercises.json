@@ -1138,11 +1138,13 @@
     ],
     "cues": [
       "Slight elbow bend, kept through the whole arc",
-      "Lower until you feel the lats stretch, no further"
+      "Lower until you feel the lats stretch, no further",
+      "Stop with the weight above your face — going further loses the tension"
     ],
     "alternatives": [
       "straight-arm-cable-pushdown"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DLdyZlkMT-o/"
   },
   {
     "id": "face-pull",
@@ -1166,7 +1168,8 @@
     "alternatives": [
       "reverse-pec-deck",
       "chest-supported-rear-delt-fly"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DSlWIPgiuuE/"
   },
   {
     "id": "front-raise",
@@ -1196,12 +1199,14 @@
     ],
     "cues": [
       "Raise to shoulder height",
-      "No swing — brace and lift"
+      "No swing — brace and lift",
+      "Don't shrug"
     ],
     "alternatives": [
       "overhead-press",
       "machine-shoulder-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DURdGB7ilja/"
   },
   {
     "id": "db-curl",
@@ -1218,13 +1223,15 @@
     ],
     "cues": [
       "Elbows pinned to your sides",
-      "Control the way down"
+      "Control the way down",
+      "Keep the wrists straight"
     ],
     "alternatives": [
       "incline-db-curl",
       "cable-curl",
       "hammer-curl"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/Db3570rqBzW/"
   },
   {
     "id": "romanian-deadlift",
@@ -1271,7 +1278,8 @@
       "single-leg-rdl",
       "seated-hamstring-curl",
       "good-morning"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DZizyGGqkqy/"
   },
   {
     "id": "bulgarian-split-squat",
@@ -1317,7 +1325,8 @@
       "step-up",
       "walking-lunge",
       "goblet-squat"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DZOVeymK_Ia/"
   },
   {
     "id": "hip-thrust",
@@ -1361,7 +1370,8 @@
     "alternatives": [
       "single-leg-glute-bridge",
       "cable-kickback"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DIKi65rMOuz/"
   },
   {
     "id": "back-squat",
@@ -1404,7 +1414,8 @@
       "hack-squat",
       "goblet-squat",
       "leg-press-45"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DabGlikK0fq/"
   },
   {
     "id": "step-up",
@@ -1497,7 +1508,8 @@
     "alternatives": [
       "romanian-deadlift",
       "seated-hamstring-curl"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/CF8hlnAj73d/"
   },
   {
     "id": "seated-cable-row",
@@ -1540,12 +1552,14 @@
     "cues": [
       "Chest tall, pull to the belly button",
       "Drive the elbows back and squeeze the shoulder blades",
-      "Let the shoulder blades slide forward for a stretch, without slumping"
+      "Let the shoulder blades slide forward for a stretch, without slumping",
+      "Keep the shoulders down"
     ],
     "alternatives": [
       "chest-supported-row",
       "one-arm-db-row"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DSBV5yUCujI/"
   },
   {
     "id": "cable-kickback",
@@ -1567,12 +1581,14 @@
     "unilateral": true,
     "cues": [
       "Drive the heel back, squeeze the glute at the top",
-      "Lower back still — the movement is all hip"
+      "Lower back still — the movement is all hip",
+      "Lean forward about 45°"
     ],
     "alternatives": [
       "hip-thrust",
       "single-leg-glute-bridge"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DeVY3lVprD-/"
   },
   {
     "id": "flat-db-press",
@@ -1596,13 +1612,15 @@
     "cues": [
       "Lower to chest level, forearms vertical",
       "Shoulder blades back and down",
-      "Press up and slightly in"
+      "Press up and slightly in",
+      "Elbows 45–70° from the body"
     ],
     "setupNotes": "Kick the dumbbells up with your knees as you lie back.",
     "alternatives": [
       "flat-bench-press",
       "machine-chest-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DSL_76zCnSv/"
   },
   {
     "id": "dips",
@@ -1649,7 +1667,8 @@
     "alternatives": [
       "high-low-cable-fly",
       "tricep-pushdown"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DeQOZtbKX__/"
   },
   {
     "id": "push-up",
@@ -1673,13 +1692,15 @@
     "cues": [
       "Body in one straight line",
       "Hands slightly wider than the shoulders",
-      "Chest to just above the floor"
+      "Chest to just above the floor",
+      "Don't let the elbows flare too wide"
     ],
     "setupNotes": "Hands on a bench makes it easier; feet on a bench, harder.",
     "alternatives": [
       "machine-chest-press",
       "flat-db-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DJXzMvTOPZA/"
   },
   {
     "id": "low-high-cable-fly",
@@ -1707,7 +1728,8 @@
     "alternatives": [
       "incline-db-press",
       "high-low-cable-fly"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DcCeSPFPE31/"
   },
   {
     "id": "overhead-press",
@@ -1750,7 +1772,8 @@
     "alternatives": [
       "seated-db-shoulder-press",
       "machine-shoulder-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DOUm6KqjHIT/"
   },
   {
     "id": "pull-up",
@@ -1803,7 +1826,8 @@
     "setupNotes": "Too hard for full sets? Use the assisted machine or a band.",
     "alternatives": [
       "lat-pulldown"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DcCUjKvKvTp/"
   },
   {
     "id": "one-arm-db-row",
@@ -1834,7 +1858,8 @@
     "alternatives": [
       "chest-supported-row",
       "seated-cable-row"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DUtw-hqirAg/"
   },
   {
     "id": "shrug",
@@ -1873,11 +1898,13 @@
     "cues": [
       "Lift the shoulders straight up — don't roll them",
       "Pause at the top",
-      "Lower slowly"
+      "Lower slowly",
+      "Hold dumbbells slightly in front of you"
     ],
     "alternatives": [
       "face-pull"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DMwQxswtyXe/"
   },
   {
     "id": "hammer-curl",
@@ -1938,13 +1965,15 @@
     "cues": [
       "Upper arms flat on the pad",
       "Lower until the arms are almost straight",
-      "Don't bounce out of the bottom"
+      "Don't bounce out of the bottom",
+      "Keep the wrists straight"
     ],
     "setupNotes": "Armpits close to the top of the pad.",
     "alternatives": [
       "cable-curl",
       "incline-db-curl"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DEliB5fymEx/"
   },
   {
     "id": "skull-crusher",
@@ -1976,13 +2005,15 @@
     "cues": [
       "Lower to the forehead or just behind it",
       "Upper arms still, elbows not flaring",
-      "Straighten the arms fully"
+      "Straighten the arms fully",
+      "Wrap your thumbs around the bar so it can't slip"
     ],
     "setupNotes": "Lowering behind the head gives the triceps a bigger stretch.",
     "alternatives": [
       "overhead-rope-extension",
       "tricep-pushdown"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DR5wkvTCgOi/"
   },
   {
     "id": "leg-press-45",
@@ -2012,7 +2043,8 @@
     "alternatives": [
       "seated-horizontal-leg-press",
       "hack-squat"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DUPK2r5Cvh7/"
   },
   {
     "id": "hack-squat",
@@ -2032,14 +2064,16 @@
     "cues": [
       "Back and hips stay on the pad",
       "Lower as deep as you can control",
-      "Knees track over the toes"
+      "Knees track over the toes",
+      "Keep the heels down"
     ],
     "setupNotes": "Feet lower on the platform for more quads.",
     "alternatives": [
       "seated-horizontal-leg-press",
       "back-squat",
       "leg-extension"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DcKXj1JK5KZ/"
   },
   {
     "id": "goblet-squat",
@@ -2067,7 +2101,8 @@
     "alternatives": [
       "back-squat",
       "seated-horizontal-leg-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DSGr99zij03/"
   },
   {
     "id": "walking-lunge",
@@ -2158,7 +2193,8 @@
     "alternatives": [
       "romanian-deadlift",
       "hip-thrust"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DVe6GnVCnYj/"
   },
   {
     "id": "back-extension",
@@ -2188,7 +2224,8 @@
     "alternatives": [
       "good-morning",
       "romanian-deadlift"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/Db9iIWpqLCz/"
   },
   {
     "id": "lying-leg-curl",
@@ -2213,7 +2250,8 @@
     "alternatives": [
       "seated-hamstring-curl",
       "romanian-deadlift"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DRVbsn9Cjkn/"
   },
   {
     "id": "standing-calf-raise",
@@ -2255,7 +2293,8 @@
     "setupNotes": "With the knees straight this trains the larger outer calf muscle more than the seated version.",
     "alternatives": [
       "seated-calf-raise"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DefedE6K1oi/"
   },
   {
     "id": "deadbug",
@@ -2308,7 +2347,8 @@
     "alternatives": [
       "bear-plank",
       "deadbug"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DbUGEFJqKKX/"
   },
   {
     "id": "cable-crunch",
@@ -2333,7 +2373,8 @@
     "alternatives": [
       "hanging-leg-raise",
       "deadbug"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/Dg1GcR2Sqw7/"
   },
   {
     "id": "hanging-leg-raise",
