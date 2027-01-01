@@ -7,7 +7,7 @@ import * as plan from './views/plan.js';
 import * as log from './views/log.js';
 import * as history from './views/history.js';
 import * as library from './views/library.js';
-import { isEditing, resumeEditor, setEditorDb } from './views/plan-editor.js';
+import { isEditing, resumeEditor } from './views/plan-editor.js';
 import { initPicker } from './views/picker.js';
 import { initExerciseDetail } from './views/exercise-detail.js';
 import { initChatBubble } from './views/chat-bubble.js';
@@ -37,10 +37,7 @@ async function startApp(user) {
   try {
     // Before anything reads the log: make sure it's this person's.
     store.claimFor(user.id);
-    // Boot fail-closed on the mirrored per-user profile (defaults to the
-    // restrictive l5s1 until the authoritative value is confirmed below), so a
-    // restricted user never briefly loads the extended library.
-    db = await loadData(store.getSettings().profileId);
+    db = await loadData();
     // Fold in the user's own plans (validated, non-deleted) so they show and
     // behave like the built-in splits.
     db = withUserPlans(db, store.getLivePlans());
@@ -93,9 +90,12 @@ async function startApp(user) {
   // question carries context for whatever screen the user is on.
   initChatBubble({ getView: () => current, getDb: () => db });
   sync.init();
-  // Confirm the authoritative per-user constraint profile and reload the library
-  // if it differs from the fail-closed boot assumption.
-  resolveUserProfile();
+  setUpStarters();
+  // A phone keeps the app open for days: bring up a forgotten workout on return.
+  document.addEventListener('visibilitychange', () => {
+    const open = store.activeSession();
+    if (!document.hidden && open && store.isStale(open) && !isEditing()) show('log');
+  });
 
   // Land on the session if one is open — that's where you'd want to be.
   if (store.activeSession()) current = 'log';
@@ -135,32 +135,14 @@ function wireImageFallback() {
   }, true);
 }
 
-/**
- * The constraint profile is per-USER now (Supabase profiles.profile_id), not
- * per-split. Boot loads the library fail-closed on the mirrored profile; this
- * confirms the authoritative one and, only if it differs, reloads the correct
- * library. The generation guard means a slow reload can't land after a newer
- * one — loading the extended set under a restricted profile is the one unsafe
- * direction the whole model exists to prevent.
- */
-let loadSeq = 0;
-async function resolveUserProfile() {
-  const row = await sync.loadUserProfile();   // { profileId, seeded } | null
-  if (!row) return;                           // unknown → keep the fail-closed restrictive library
+/** One-time: seed the starter plans into the user's own plans, so the built-ins
+ *  become editable and new users have something to start from. OR-merged flag
+ *  (local + remote) so it never repeats. */
+async function setUpStarters() {
+  const seeded = await sync.startersSeeded();
+  if (seeded === null) return;
   let changed = false;
-  if (row.profileId && row.profileId !== db.profile?.id) {
-    const seq = ++loadSeq;
-    let next;
-    try { next = await loadData(row.profileId); } catch { return; }
-    if (seq !== loadSeq) return;
-    db = withUserPlans(next, store.getLivePlans());
-    setEditorDb(db);
-    changed = true;
-  }
-  // One-time: seed the profile's starter plans into the user's own plans, so
-  // the built-ins become editable and new users have something to start from.
-  // OR-merged flag (local + remote) so it never repeats.
-  if (!row.seeded && !store.getSettings().startersSeeded) {
+  if (!seeded && !store.getSettings().startersSeeded) {
     seedStarters();
     db = withUserPlans(db, store.getLivePlans());
     store.updateSettings({ startersSeeded: true });
@@ -168,10 +150,7 @@ async function resolveUserProfile() {
     changed = true;
   }
   if (migrateSeededPlans()) changed = true;
-  if (changed) {
-    mount(bannerEl, issuesBanner(db.issues));
-    if (!(current === 'plan' && isEditing())) show(current);
-  }
+  if (changed && !(current === 'plan' && isEditing())) show(current);
 }
 
 // Content refresh for a starter that shipped before it was final. seedPlan is
@@ -190,8 +169,7 @@ function migrateSeededPlans() {
   return changed;
 }
 
-/** Seed the user's profile-appropriate starter plans (deterministic ids, so a
- *  double-seed converges). Lands the active split on one if the remembered id
+/** Seed the starter plans (deterministic ids, so a double-seed converges). Lands the active split on one if the remembered id
  *  is a built-in that's no longer offered. */
 function seedStarters() {
   const starters = starterPlansFor(db);
@@ -256,28 +234,13 @@ function repaintPlan() {
 }
 
 function startSession(splitId, dayId, prescriptions, names) {
-  // Defence-in-depth for the constraint model: never start a session from a plan
-  // that prescribes a movement outside the currently loaded (permitted) library.
   // The Plan view already disables the button; this refuses if it's reached anyway.
   if (outsideLibrary(db, prescriptions).length) {
-    alert('This plan has exercises outside your current restrictions. Edit it before starting.');
+    alert("This plan has exercises that aren't in the library. Edit it before starting.");
     return;
   }
   store.startSession(splitId, dayId, prescriptions, names);
   show('log');
-}
-
-/** Change the user's constraint profile (from the account dialog) and reload the
- *  correct library under the generation guard, then repaint. */
-async function changeProfile(profileId) {
-  await sync.setProfile(profileId);
-  const seq = ++loadSeq;
-  const next = await loadData(profileId);
-  if (seq !== loadSeq) return;
-  db = withUserPlans(next, store.getLivePlans());
-  setEditorDb(db);
-  mount(bannerEl, issuesBanner(db.issues));
-  show(current);
 }
 
 tabsEl.addEventListener('click', (e) => {
@@ -358,7 +321,6 @@ function wireAccount() {
     }
     const u = await sync.user();
     const { syncing, lastSync, lastError } = sync.status();
-    const cur = store.getSettings().profileId;
 
     mount(accountBody, u
       ? html`
@@ -370,12 +332,6 @@ function wireAccount() {
           <button class="btn primary" data-action="sync" type="button" ${syncing ? 'disabled' : ''}>
             ${syncing ? 'Syncing…' : 'Sync now'}
           </button>
-        </div>
-        <div class="section-label" style="margin-top:16px">Training restrictions</div>
-        <div class="note" style="margin:4px 0 8px">Limits your exercise library and the assistant to movements safe for you.</div>
-        <div class="row" data-role="profile-picker">
-          <button class="chip" type="button" data-profile="unrestricted" aria-pressed="${String(cur === 'unrestricted')}">No restrictions</button>
-          <button class="chip" type="button" data-profile="l5s1" aria-pressed="${String(cur === 'l5s1')}">L5-S1</button>
         </div>`
       : html`
         <div class="note">Optional. Sign in to back up completed sessions and share history between devices.</div>
@@ -415,16 +371,6 @@ function wireAccount() {
         alert(`Sync failed: ${err.message}`);
       } finally {
         renderAccount();
-      }
-    });
-    accountBody.querySelector('[data-role="profile-picker"]')?.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-profile]');
-      if (!btn || btn.dataset.profile === store.getSettings().profileId) return;
-      try {
-        await changeProfile(btn.dataset.profile);   // reloads the library + repaints
-        dialog.close();
-      } catch (err) {
-        alert(`Could not update restrictions: ${err.message}`);
       }
     });
   }

@@ -10,7 +10,7 @@
 // these will not cost you your training log.
 
 import * as store from '../src/store.js';
-import { withUserPlans, outsideLibrary, starterPlansFor } from '../src/data.js';
+import { withUserPlans, outsideLibrary, starterPlansFor, readyForMore } from '../src/data.js';
 import { loadData, weekKey, addDays, groupByWeek, weekStreak, actualSets,
          plannedWeeklySets, tonnage, e1rm, personalRecords, prescriptionsOf,
          dayOf, visibleSplits, activeSplit, plannedSetCount } from '../src/data.js';
@@ -72,7 +72,7 @@ function session(date, dayId, entries, { completed = true } = {}) {
 export async function run(scratch) {
   const snapshot = localStorage.getItem(KEY);
   try {
-    const db = await loadData('l5s1');
+    const db = await loadData();
     initPicker();
     initExerciseDetail();
 
@@ -90,19 +90,17 @@ export async function run(scratch) {
         (e.alternatives ?? []).filter(id => !db.exerciseById[id]).map(id => `${e.id}->${id}`));
       return eq(bad, [], 'dangling: ');
     });
-    await checkAsync('every prescription id exists under its own profile', async () => {
-      // Each split is checked against the library ITS profile loads — a split
-      // under another profile legitimately references exercises that are not
-      // in memory under l5s1 (that absence is the safety model, not a bug).
-      const bad = [];
-      const dbFor = { [db.profile.id]: db };
-      for (const s of db.splits) {
-        const pid = s.profileId ?? db.profiles[0].id;
-        dbFor[pid] ??= await loadData(pid);
-        for (const d of s.days) for (const p of prescriptionsOf(d))
-          if (!dbFor[pid].exerciseById[p.exerciseId]) bad.push(`${s.id}/${d.id}->${p.exerciseId}`);
-      }
+    check('every prescription id exists', () => {
+      const bad = db.splits.flatMap(s => s.days.flatMap(d => prescriptionsOf(d)
+        .filter(p => !db.exerciseById[p.exerciseId]).map(p => `${s.id}/${d.id}->${p.exerciseId}`)));
       return eq(bad, [], 'dangling: ');
+    });
+    check('variants are well formed, and ids are unique', () => {
+      const bad = db.exercises.filter(e => e.variants && (!e.variantLabel
+        || new Set(e.variants.map(v => v.id)).size !== e.variants.length
+        || e.variants.some(v => !v.id || !v.name))).map(e => e.id);
+      eq(new Set(db.exercises.map(e => e.id)).size, db.exercises.length, 'unique exercise ids: ');
+      return eq(bad, [], 'bad variants: ');
     });
     check('loader reports no issues', () => eq(db.issues, [], 'issues: '));
     check('every muscle and exercise entry has an id', () => {
@@ -139,36 +137,7 @@ export async function run(scratch) {
       return eq([...results, ...missingMuscles].filter(Boolean), [], '404: ');
     });
 
-    group('Constraint profile');
-    check('l5s1 does not permit the extended library', () =>
-      ok(db.profile.allowExtendedLibrary === false, 'allowExtendedLibrary should be false'));
-    check('no banned movement is in the library', () => {
-      const banned = /squat|deadlift|romanian|\brdl\b|crunch|situp|sit-up|farmer|carry|hack|bulgarian|hip-thrust/;
-      const hits = db.exercises.filter(e => banned.test(e.id)).map(e => e.id);
-      // leg press is a permitted `squat` PATTERN but its id must not match
-      return eq(hits, [], 'banned ids present: ');
-    });
-    await checkAsync('the extended library loads for noa and never for l5s1', async () => {
-      // Non-vacuous since Noa's plan landed: exercises-extended.json now has
-      // real entries, so this asserts the fail-closed loading both ways.
-      const extended = await fetch('data/exercises-extended.json', { cache: 'no-store' }).then(r => r.json());
-      ok(extended.length > 0, 'extended library should not be empty');
-      const missing = extended.filter(e => db.exerciseById[e.id]).map(e => e.id);
-      eq(missing, [], 'extended ids loaded under l5s1: ');
-      const noaDb = await loadData('noa');
-      const absent = extended.filter(e => !noaDb.exerciseById[e.id]).map(e => e.id);
-      eq(absent, [], 'extended ids missing under noa: ');
-      return eq(noaDb.issues, [], 'noa profile load issues: ');
-    });
-    await checkAsync('the unrestricted profile loads the extended library', async () => {
-      const un = await loadData('unrestricted');
-      ok(un.profile?.allowExtendedLibrary === true, 'unrestricted allows extended');
-      return ok(un.exercises.length > db.exercises.length, 'more exercises than l5s1 base');
-    });
-    check('new state defaults to the restrictive l5s1 profile (fail-closed)', () => {
-      seed(emptyState());
-      return eq(store.getSettings().profileId, 'l5s1', 'profileId: ');
-    });
+    group('Plans and sessions');
     check('startSession carries supersetWith onto the entry (Log can show it)', () => {
       seed(emptyState());
       store.startSession('core-3', 'push', [{ exerciseId: 'cable-curl', sets: 3, supersetWith: 'tricep-pushdown' }]);
@@ -180,27 +149,19 @@ export async function run(scratch) {
       const out = outsideLibrary(fakeDb, [{ exerciseId: 'squat' }, { exerciseId: 'deadlift' }, { exerciseId: 'row' }]);
       return eq(out.map(p => p.exerciseId), ['deadlift'], 'flagged: ');
     });
-    check('starter plans seed as valid, deterministic-id plans (l5s1)', () => {
+    check('starter plans seed as valid, deterministic-id plans', () => {
       seed(emptyState());
-      const s = starterPlansFor(db);   // db = loadData('l5s1')
-      ok(s.length >= 2, 'l5s1 gives the 3-day + 4-day starters');
+      const s = starterPlansFor(db);
+      eq(s.length, db.splits.length, 'one per template: ');
       ok(s.every(p => p.id.startsWith('starter-') && p.id !== 'core-3'), 'starter- ids, no built-in collision');
       for (const p of s) store.savePlan(p);   // savePlan throws if invalid
       eq(store.getPlans().length, s.length, 'all seeded: ');
       for (const p of s) if (!store.getPlans().some(q => q.id === p.id)) store.savePlan(p);   // re-seed same ids
       return eq(store.getPlans().length, s.length, 'no duplicates on re-seed: ');
     });
-    await checkAsync('unrestricted profile seeds noa-4 as a starter', async () => {
-      const dbU = await loadData('unrestricted');
-      return ok(starterPlansFor(dbU).some(p => p.id === 'starter-noa-4'), 'noa-4 starter present');
-    });
-    await checkAsync('a legacy noa-profile user still seeds the unrestricted starters', async () => {
-      const dbNoa = await loadData('noa');   // alias profile, extended library
-      return ok(starterPlansFor(dbNoa).some(p => p.id === 'starter-noa-4'), 'noa alias seeds noa-4');
-    });
     check('seedPlan never overwrites, and a re-seed cannot clobber a real edit', () => {
       seed(emptyState());
-      const [s] = starterPlansFor(db);           // db = loadData('l5s1') → starter-core-3
+      const [s] = starterPlansFor(db);
       store.seedPlan(s);
       store.savePlan({ ...store.getPlans()[0], name: 'Edited' });   // user edit → newer updatedAt
       store.seedPlan(s);                                            // same-device re-seed → no-op
@@ -209,11 +170,6 @@ export async function run(scratch) {
       store.mergePlans([{ ...s, deleted: false, updatedAt: '2000-01-01T00:00:00.000Z' }]);
       return eq(store.getPlans().find(p => p.id === s.id).name, 'Edited', 'edit survives cross-device re-seed: ');
     });
-    check('every split declares a known profile', () => {
-      const bad = db.splits.filter(s => !db.profileById[s.profileId]).map(s => s.id);
-      return eq(bad, [], 'unknown profile: ');
-    });
-
     // ------------------------------------------------------------- weeks
     group('Week bucketing (the Sunday bug)');
 
@@ -686,23 +642,18 @@ export async function run(scratch) {
       return eq(overlap, [], 'overlap: ');
     });
 
-    await checkAsync('no banned movement is reachable through any picker filter', async () => {
-      await freshSession();
+    await checkAsync('the picker reaches every exercise, and no retired one', async () => {
+      seed(emptyState());
+      store.startSession('core-3', 'push', []);
+      log.render(scratch, db, { onFinish: () => {} });
       scratch.querySelector('[data-action="add-exercise"]').click();
       await wait(0);
       const d = document.getElementById('picker-dialog');
-      const groups = [...d.querySelectorAll('[data-group]')].map(g => g.dataset.group);
-      const seen = new Set();
-      for (const g of groups) {
-        d.querySelector(`[data-group="${g}"]`).click();
-        await wait(0);
-        for (const b of d.querySelectorAll('[data-pick]')) seen.add(b.dataset.pick);
-      }
+      const seen = [...d.querySelectorAll('[data-pick]')].map(b => b.dataset.pick);
       d.close();
-      const banned = /squat|deadlift|romanian|crunch|carry/;
-      const hits = [...seen].filter(id => banned.test(id));
-      eq(hits, [], 'banned reachable: ');
-      return `${groups.length} filters, ${seen.size} exercises reachable`;
+      eq(seen.includes('neutral-grip-pulldown'), false, 'retired offered: ');
+      ok(['deadlift', 'back-squat', 'overhead-press'].every(id => seen.includes(id)), 'former restricted lifts offered');
+      return eq(seen.length, db.exercises.length, 'offered: ');
     });
 
     await checkAsync('picker search preserves the caret (typing does not reverse)', async () => {
@@ -730,7 +681,7 @@ export async function run(scratch) {
       await freshSession();
       const sess = store.activeSession();
       const ctx = workoutContext(db, sess);
-      eq(Object.keys(ctx).sort(), ['constraintsProfile','day','exercises','permittedLibrary','split'], 'context keys: ');
+      eq(Object.keys(ctx).sort(), ['day','exercises','library','split'], 'context keys: ');
       ok(ctx.exercises.length > 0, 'context should list exercises');
       // Names must be the library display names, not the raw slug ids.
       const libNames = new Set(Object.values(db.exerciseById).map(e => e.name));
@@ -743,10 +694,10 @@ export async function run(scratch) {
       const leaked = ctx.exercises.flatMap(x => x.sets).find(st =>
         Object.keys(st).sort().join(',') !== 'done,reps,weight');
       ok(!leaked, `set objects carry only weight/reps/done (offender: ${JSON.stringify(leaked)})`);
-      // The permitted library is sent whole, muscle-tagged, so a substitute can
+      // The library is sent whole, muscle-tagged, so a substitute can
       // be matched by muscle rather than limited to today's exercises.
-      ok(ctx.permittedLibrary.length === db.exercises.length, 'permitted library is complete');
-      return ok(ctx.permittedLibrary.every(e => e.name && Array.isArray(e.muscles)),
+      ok(ctx.library.length === db.exercises.length, 'library is complete');
+      return ok(ctx.library.every(e => e.name && Array.isArray(e.muscles)),
                 'library entries carry name + muscles');
     });
 
@@ -801,7 +752,6 @@ export async function run(scratch) {
       eq(store.getSessions().length, 1, 'A keeps the log: ');
       store.claimFor('qa-B');
       eq(store.getSessions().length, 0, 'B starts empty: ');
-      eq(store.getSettings().profileId, 'l5s1', 'B starts fail-closed: ');
       store.claimFor('qa-A');
       eq(store.getSessions().length, 1, 'A gets it back: ');
       localStorage.removeItem(`${KEY}.user.qa-B`);
@@ -853,6 +803,94 @@ export async function run(scratch) {
       return eq([...seen].filter(p => !sw.includes(`'${p}'`)), [], 'not precached: ');
     });
 
+    group('Forgotten workouts');
+    const ago = (h) => new Date(Date.now() - h * 36e5);
+    const open = (started, over = {}) => ({ ...session(store.localDate(started), 'push',
+      [{ exerciseId: 'lat-pulldown', sets: [{ weight: 50, reps: 10, done: true }] }], { completed: false }),
+      startedAt: started.toISOString(), ...over });
+    check('stale means an earlier day AND hours without a tap', () => {
+      const midnight = new Date(2026, 7, 17, 0, 30);
+      eq(store.isStale(open(new Date(2026, 7, 16, 23, 30)), midnight), false, 'ran past midnight: ');
+      eq(store.isStale(open(new Date(2026, 7, 16, 9, 0)), new Date(2026, 7, 16, 22, 0)), false, 'same day: ');
+      const late = open(new Date(2026, 7, 16, 18, 0), { touchedAt: new Date(2026, 7, 16, 23, 50).toISOString() });
+      eq(store.isStale(late, midnight), false, 'recently touched: ');
+      return eq(store.isStale(late, new Date(2026, 7, 17, 9, 0)), true, 'next morning: ');
+    });
+    await checkAsync('the Log offers finish / continue / discard, and finishing keeps the day', async () => {
+      const s = open(ago(30), { touchedAt: ago(29).toISOString() });
+      seed({ ...emptyState(), sessions: [s] });
+      const paint = () => log.render(scratch, db, { onFinish: () => {} });
+      paint();
+      const card = () => scratch.querySelector('[data-role="stale"]');
+      ok(card(), 'prompt shown');
+      card().querySelector('[data-action="resume"]').click();
+      eq(card(), null, 'gone after Continue: ');
+      seed({ ...emptyState(), sessions: [s] });
+      paint();
+      card().querySelector('[data-action="finish"]').click();
+      const [saved] = store.getSessions();
+      eq(saved.date, s.date, 'day: ');
+      eq('touchedAt' in saved, false, 'bookkeeping kept: ');
+      return eq(saved.completedAt, s.touchedAt, 'ended when last touched: ');
+    });
+    check('a workout can be moved to the day it was done, but not to the future', () => {
+      seed({ ...emptyState(), sessions: [session('2026-08-18', 'pull', [])] });
+      const s = store.startSession('core-3', 'push', []);
+      eq(store.setSessionDate(s.id, addDays(store.localDate(), 1)), false, 'future: ');
+      eq(store.setSessionDate(s.id, '2026-08-17'), true, 'past: ');
+      eq(store.localDate(new Date(s.startedAt)), '2026-08-17', 'startedAt follows: ');
+      return eq(store.getSessions().map(x => x.date), ['2026-08-17', '2026-08-18'], 'order: ');
+    });
+
+    group('Variants and progression');
+    const pulldown = (date, variant, weight, exerciseId = 'lat-pulldown', reps = 10) => session(date, 'pull',
+      [{ exerciseId, ...(variant ? { variant } : {}), sets: [1, 2, 3].map(() => ({ weight, reps, done: true })) }]);
+    check('last time is per variant, and the last one used is preselected', () => {
+      seed({ ...emptyState(), sessions: [pulldown('2026-08-10', null, 40), pulldown('2026-08-12', 'wide-bar', 60), pulldown('2026-08-14', 'single', 20)] });
+      eq(store.lastPerformance('lat-pulldown', 'wide-bar').sets[0].weight, 60, 'wide: ');
+      const vague = store.lastPerformance('lat-pulldown', 'underhand');
+      eq([vague.sets[0].weight, vague.unspecified], [40, true], 'never used, falls back to unspecified: ');
+      const s = store.startSession('core-3', 'pull', [{ exerciseId: 'lat-pulldown', sets: 3, reps: '8-10' }]);
+      return eq(s.entries[0].variant, 'single', 'preselected: ');
+    });
+    check('neutral-grip pulldown history counts as the lat pulldown variant', () => {
+      seed({ ...emptyState(), sessions: [pulldown('2026-08-10', null, 55, 'neutral-grip-pulldown')] });
+      eq(store.lastPerformance('lat-pulldown', 'neutral-close').sets[0].weight, 55, 'as variant: ');
+      eq(store.lastPerformance('neutral-grip-pulldown').sets[0].weight, 55, 'by old id: ');
+      ok(db.exerciseById['neutral-grip-pulldown'], 'old id still loads');
+      return eq(Object.keys(personalRecords(store.getSessions())), ['lat-pulldown|neutral-close'], 'record: ');
+    });
+    check('best sets are separate per variant', () => {
+      const prs = personalRecords([pulldown('2026-08-10', 'wide-bar', 60), pulldown('2026-08-12', 'single', 25)]);
+      return eq(Object.values(prs).map(p => [p.variant, p.weight]), [['wide-bar', 60], ['single', 25]]);
+    });
+    await checkAsync('choosing a variant in the Log saves it and updates "last"', async () => {
+      seed({ ...emptyState(), sessions: [pulldown('2026-08-10', 'wide-bar', 60), pulldown('2026-08-12', 'single', 25)] });
+      store.startSession('core-3', 'pull', [{ exerciseId: 'lat-pulldown', sets: 3, reps: '8-10' }]);
+      log.render(scratch, db, { onFinish: () => {} });
+      const select = () => scratch.querySelector('[data-role="variant"]');
+      eq(select().value, 'single', 'shown: ');
+      select().value = 'wide-bar';
+      select().dispatchEvent(new Event('change', { bubbles: true }));
+      eq(store.activeSession().entries[0].variant, 'wide-bar', 'saved: ');
+      return eq(scratch.querySelector('.prev-set').textContent.trim(), '60kg×10', 'last: ');
+    });
+    check('the add-weight hint needs two full sessions at the same weight', () => {
+      const t = { sets: 3, reps: '8-10' };
+      const s = (weight, reps = 10, n = 3) => Array.from({ length: n }, () => ({ weight, reps }));
+      eq(readyForMore(t, [s(40), s(40)]), { weight: 40, reps: 10 }, 'ready: ');
+      const no = [[s(40)], [s(40), s(37.5)], [s(40), s(40, 9)], [s(40), s(40, 10, 2)], [s(0), s(0)]];
+      eq(no.map(x => readyForMore(t, x)), no.map(() => null), 'not ready: ');
+      eq(readyForMore({ sets: 3, reps: '10-12 per side' }, [s(40, 12), s(40, 12)])?.reps, 12, 'per side: ');
+      return eq(['30s', '20-30 s', 'AMRAP'].map(reps => readyForMore({ sets: 3, reps }, [s(40, 99), s(40, 99)])), [null, null, null], 'no rep target: ');
+    });
+    check('old limit notes disappear from plans, other notes stay', () => {
+      const p = { id: 'x', name: 'x', cycle: ['d'], days: [{ id: 'd', name: 'D', notes: 'Leg press stops at 90° knee flexion — no exceptions.',
+        blocks: [{ items: [{ exerciseId: 'seated-horizontal-leg-press', sets: 3, reps: '8', notes: 'Max 90° knee flexion.' }, { exerciseId: 'plank', sets: 3, reps: '30s', notes: 'Mine' }] }] }] };
+      const day = withUserPlans({ splits: [], builtinSplits: [] }, [p]).splitById.x.days[0];
+      return eq([day.notes, ...prescriptionsOf(day).map(i => i.notes)], [undefined, undefined, 'Mine']);
+    });
+
     group('Display');
     check('rest times are exact', () =>
       eq([30, 60, 75, 90, 150, 120, 0, null].map(fmt.rest),
@@ -862,15 +900,15 @@ export async function run(scratch) {
       return eq(weekStreak([session(addDays(wk, -7), 'a', []), session(addDays(wk, -14), 'a', [])], 0), 2, 'streak: ');
     });
     await checkAsync("views list the user's own plans, not the templates", async () => {
-      const d = withUserPlans(await loadData('l5s1'), starterPlansFor(db));
-      eq(visibleSplits(d).map(s => s.id), ['starter-core-3', 'starter-core-4']);
+      const d = withUserPlans(await loadData(), starterPlansFor(db));
+      eq(visibleSplits(d).map(s => s.id), ['starter-core-3', 'starter-core-4', 'starter-noa-4']);
       eq(activeSplit(d, 'core-3').id, 'starter-core-3', 'stale active id: ');
       return eq(activeSplit(withUserPlans(d, []), 'core-3'), null, 'no plans: ');
     });
     await checkAsync('every tab renders when the user has no plans', async () => {
       seed({ ...emptyState(), sessions: [session(store.localDate(), 'push', [
         { exerciseId: 'lat-pulldown', sets: [{ weight: 1, reps: 1, done: true }] }])] });
-      const d = withUserPlans(await loadData('l5s1'), []);
+      const d = withUserPlans(await loadData(), []);
       history.render(scratch, d);
       for (const v of ['plan', 'log', 'history', 'library']) contextFor(v, d);
       return ok(scratch.textContent.includes('1 / 0 sets'), 'history rendered');

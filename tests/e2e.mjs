@@ -25,9 +25,9 @@ const authToken = (uid, ttl) => JSON.stringify({
 });
 
 /** A signed-in phone plus its backend. `seeded:false` gives a first-run user. */
-async function device({ profile = 'l5s1', seeded = false, ttl = 3600, state, offline = false, sw = false } = {}) {
+async function device({ seeded = false, ttl = 3600, state, offline = false, sw = false } = {}) {
   const be = { uid: 'A', offline, hold: null, tables: { profiles: [], sessions: [], custom_plans: [], deleted_sessions: [] } };
-  for (const uid of ['A', 'B']) be.tables.profiles.push({ user_id: uid, profile_id: profile, starters_seeded: seeded });
+  for (const uid of ['A', 'B']) be.tables.profiles.push({ user_id: uid, starters_seeded: seeded });
   const ctx = await browser.newContext({ serviceWorkers: sw ? 'allow' : 'block', viewport: { width: 390, height: 844 } });
   await ctx.route('**/*.supabase.co/**', async (route) => {
     const req = route.request(), url = new URL(req.url());
@@ -86,7 +86,7 @@ const plan = (id) => ({
   days: [{ id: 'd', name: 'D', blocks: [{ items: [{ exerciseId: 'lat-pulldown', sets: 3, reps: '8' }] }] }]
 });
 const withPlan = (sessions = []) => ({
-  version: 1, settings: { activeSplitId: 'p1', profileId: 'l5s1', startersSeeded: true },
+  version: 1, settings: { activeSplitId: 'p1', startersSeeded: true },
   sessions, deletedIds: [], plans: [plan('p1')]
 });
 const itemsOf = (p) => p.days.flatMap(d => d.blocks.flatMap(b => b.items));
@@ -94,7 +94,8 @@ const itemsOf = (p) => p.days.flatMap(d => d.blocks.flatMap(b => b.items));
 const cases = {
   async 'an edited starter plan survives a reload'({ page, be, stored }) {
     const get = async () => (await stored()).plans.find(p => p.id === 'starter-noa-4');
-    await page.goto(BASE); await page.click(PLAN);
+    await page.goto(BASE); await page.click('[data-role="split-picker"] [data-value="starter-noa-4"]');
+    await page.click(PLAN);
     await page.fill('[data-role="name"]', 'My version');
     await page.click('[data-action="ex-remove"]');
     await page.click('[data-action="save"]');
@@ -227,22 +228,36 @@ const cases = {
     eq(dialogs.at(-1).includes("isn't ticked"), true, 'warned about the unticked set');
     await page.waitForSelector('[data-action="delete-session"]');
     eq(await page.textContent('tr:has([data-action="delete-session"]) td.name'), 'D', 'day name in history');
+  },
+
+  async 'a forgotten workout is offered on opening and saved to its own day'({ page, be, errors }) {
+    await page.goto(BASE);
+    await page.click('[data-role="stale"] [data-action="finish"]');
+    await until(() => be.tables.sessions.length === 1, 'upload');
+    eq(be.tables.sessions[0].payload.date, forgotten.date, 'day');
+    eq(errors, [], 'page errors');
   }
 };
 
+const daysAgo = (n) => new Date(Date.now() - n * 864e5);
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const forgotten = {
+  id: 'f1', date: localDay(daysAgo(2)), splitId: 'p1', dayId: 'd', startedAt: daysAgo(2).toISOString(),
+  entries: [{ exerciseId: 'lat-pulldown', sets: [{ weight: 50, reps: 8, done: true }] }]
+};
 const done = [{
   id: 'a1', date: '2026-12-28', splitId: 'p1', dayId: 'd', startedAt: '2026-12-28T10:00:00Z',
   completedAt: '2026-12-28T11:00:00Z', entries: [{ exerciseId: 'lat-pulldown', sets: [{ weight: 1, reps: 1, done: true }] }]
 }];
 const setup = {
-  'an edited starter': { profile: 'unrestricted' },
   'two people': { seeded: true, state: withPlan(done) },
   'opens offline': { seeded: true, state: withPlan(), offline: true, ttl: -60 },
   'a rejected login': { seeded: true, state: withPlan(), ttl: -60 },
   'loads offline': { seeded: true, state: withPlan(), sw: true },
   'a background sync': { seeded: true, state: withPlan() },
   'a workout finished': { seeded: true, state: withPlan() },
-  'deleting the plan': { seeded: true, state: withPlan() }
+  'deleting the plan': { seeded: true, state: withPlan() },
+  'a forgotten workout': { seeded: true, state: withPlan([forgotten]) }
 };
 
 // Every case has its own browser context and backend, so they run side by side.

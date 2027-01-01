@@ -1,5 +1,5 @@
 // Client side of the AI chat. Talks only to our own Cloudflare Worker (worker/),
-// which holds the model key and injects the safety constraints — nothing here
+// which holds the model key and the system prompt — nothing here
 // knows about any LLM. Fails closed: no configured URL, or signed out, and the
 // caller simply doesn't show the chat.
 //
@@ -9,7 +9,7 @@
 import { WORKOUT_CHAT_URL } from './supabase-config.js';
 import { accessToken } from './sync.js';
 import * as store from './store.js';
-import { activeSplit, suggestNextDay, dayOf, prescriptionsOf, personalRecords, weekStreak } from './data.js';
+import { activeSplit, suggestNextDay, dayOf, prescriptionsOf, personalRecords, weekStreak, exerciseLabel } from './data.js';
 
 export function chatConfigured() {
   return typeof WORKOUT_CHAT_URL === 'string' && WORKOUT_CHAT_URL.length > 0;
@@ -18,9 +18,8 @@ export function chatConfigured() {
 const nameOf = (db, id) => db.exerciseById[id]?.name ?? id;
 const musclesOf = (db, id) => (db.exerciseById[id]?.primaryMuscles ?? []).map(m => db.muscleById[m]?.name ?? m);
 
-/** The permitted (already constraint-filtered) library. A substitute must come
- *  from here — that's what keeps swaps safe AND muscle-matched. */
-const permittedLibrary = (db) => (db.exercises ?? []).map(e => ({
+/** Everything the app can log, so a suggested swap is one the user can pick. */
+const library = (db) => (db.exercises ?? []).map(e => ({
   name: e.name,
   muscles: (e.primaryMuscles ?? []).map(m => db.muscleById[m]?.name ?? m),
   equipment: e.equipment ?? []
@@ -32,15 +31,15 @@ export function workoutContext(db, session) {
   return {
     split: names.split,
     day: names.day,
-    constraintsProfile: db.profile?.name ?? db.profile?.id,
     // Today's exercises WITH the muscles they train — so a swap question is
     // answered by matching muscles, not by grabbing another same-day row.
     exercises: (session.entries ?? []).map(e => {
       const id = e.exerciseId;   // what's being done now, not what it was swapped from
-      return { name: nameOf(db, id), muscles: musclesOf(db, id),
+      const variant = db.exerciseById[id]?.variants?.find(v => v.id === e.variant)?.name;
+      return { name: nameOf(db, id), ...(variant ? { variant } : {}), muscles: musclesOf(db, id),
                sets: (e.sets ?? []).map(s => ({ weight: s.weight, reps: s.reps, done: s.done })) };
     }),
-    permittedLibrary: permittedLibrary(db)
+    library: library(db)
   };
 }
 
@@ -72,28 +71,27 @@ function historyContext(db) {
       day: store.sessionNames(db, s).day,
       sets: (s.entries ?? []).reduce((a, e) => a + (e.sets?.length ?? 0), 0)
     })),
-    // personalRecords returns an object keyed by exerciseId — take entries.
-    prs: Object.entries(personalRecords(sessions)).slice(0, 12).map(([id, pr]) => ({
-      exercise: nameOf(db, id), e1rm: Math.round(pr.e1rm)
+    prs: Object.values(personalRecords(sessions)).slice(0, 12).map(pr => ({
+      exercise: exerciseLabel(db, pr.exerciseId, pr.variant), e1rm: Math.round(pr.e1rm)
     }))
   };
 }
 
 /** Build the context for whichever tab the user is on. Every view carries the
- *  permitted library (swaps/recommendations are useful everywhere). */
+ *  library (swaps/recommendations are useful everywhere). */
 export function contextFor(view, db) {
   if (view === 'log') {
     const s = store.activeSession();
     if (s) return { view, ...workoutContext(db, s) };
   }
-  const base = { view, constraintsProfile: db.profile?.name ?? db.profile?.id, permittedLibrary: permittedLibrary(db) };
+  const base = { view, library: library(db) };
   if (view === 'plan') return { ...base, plan: planContext(db) };
   if (view === 'history') return { ...base, history: historyContext(db) };
-  return base;   // library (and anything else): view + permitted library
+  return base;   // library (and anything else): view + library
 }
 
 /** Ask the Worker. Throws with a human-readable message on any failure. */
-export async function askChat({ question, context, profileId, history, signal }) {
+export async function askChat({ question, context, history, signal }) {
   if (!chatConfigured()) throw new Error("Chat isn't set up yet.");
   const token = await accessToken();
   if (!token) throw new Error('Sign in to use chat.');
@@ -103,7 +101,7 @@ export async function askChat({ question, context, profileId, history, signal })
     r = await fetch(WORKOUT_CHAT_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ question, context, profileId, history }),
+      body: JSON.stringify({ question, context, history }),
       signal
     });
   } catch (err) {

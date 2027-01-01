@@ -2,6 +2,8 @@
 // from the JSON files, so: version the shape, migrate explicitly, and always
 // offer an export.
 
+import { canonical } from './data.js';
+
 const KEY = 'absoluteworkout.v1';
 const VERSION = 1;
 
@@ -9,11 +11,6 @@ const DEFAULTS = {
   version: VERSION,
   settings: {
     activeSplitId: 'core-3',   // must match an id in data/splits.json
-    // The user's constraint profile, mirrored from Supabase for offline/first
-    // boot. Defaults to the RESTRICTIVE profile: until the authoritative value
-    // is confirmed, assume restricted (loading the extended library for a
-    // restricted user is the one unsafe direction).
-    profileId: 'l5s1',
     // Whether this account's starter plans have been seeded (monotonic; also
     // tracked on the synced profiles row — OR-merge, so never re-seeds).
     startersSeeded: false,
@@ -172,6 +169,51 @@ export function activeSession() {
   return state.sessions.find(s => !s.completedAt) ?? null;
 }
 
+/** An open session from an earlier day that nobody has touched for hours: almost
+ *  certainly a forgotten Finish. The gap keeps a workout that runs past midnight
+ *  from being interrupted. */
+const IDLE_MS = 3 * 60 * 60 * 1000;
+export function isStale(session, now = new Date()) {
+  return session.date < localDate(now)
+    && now - Date.parse(session.touchedAt ?? session.startedAt) > IDLE_MS;
+}
+
+/** The user chose to carry on with a stale session. */
+export function resumeSession(sessionId) {
+  const session = state.sessions.find(s => s.id === sessionId);
+  if (!session) return;
+  session.touchedAt = new Date().toISOString();
+  persist();
+}
+
+/** Move the open session to the day it was really done. startedAt moves along
+ *  (same time of day) because history and the rotation are ordered by it. */
+export function setSessionDate(sessionId, date) {
+  const session = activeSession();
+  if (session?.id !== sessionId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > localDate()) return false;
+  const [y, m, d] = date.split('-').map(Number);
+  const at = new Date(session.startedAt);
+  at.setFullYear(y, m - 1, d);
+  session.date = date;
+  session.startedAt = at.toISOString();
+  session.touchedAt = new Date().toISOString();
+  sortSessions();
+  persist();
+  return true;
+}
+
+// Plain `<` on ISO strings, not localeCompare: it sorts identically, is far
+// faster, and — unlike a method call on a field — can't throw.
+function sortSessions() {
+  state.sessions.sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0));
+}
+
+/** The bar/grip/equipment used last time, so it's preselected. */
+function lastVariant(exerciseId) {
+  const entry = pastEntries(exerciseId).find(p => p.variant);
+  return entry ? { variant: entry.variant } : {};
+}
+
 /** `names` ({ splitName, dayName }) and each entry's `target` are snapshots: the
  *  plan can be edited or deleted mid-workout, or any time later, and neither the
  *  session in progress nor its history may depend on it still existing. */
@@ -190,6 +232,7 @@ export function startSession(splitId, dayId, prescriptions, names = {}) {
     startedAt: now.toISOString(),
     entries: prescriptions.map(p => ({
       exerciseId: p.exerciseId,
+      ...lastVariant(p.exerciseId),
       ...(p.supersetWith ? { supersetWith: p.supersetWith } : {}),   // keep the pairing so the Log can show it
       target: { sets: p.sets, reps: p.reps, ...(p.tempo ? { tempo: p.tempo } : {}) },
       sets: Array.from({ length: p.sets }, () => ({ weight: null, reps: null, done: false }))
@@ -206,6 +249,7 @@ export function updateSet(sessionId, exerciseId, setIndex, patch) {
   const entry = session?.entries.find(e => e.exerciseId === exerciseId);
   if (!entry?.sets[setIndex]) return;
   Object.assign(entry.sets[setIndex], patch);
+  session.touchedAt = new Date().toISOString();
   persist();
   notify('set');
 }
@@ -223,15 +267,25 @@ export function addSet(sessionId, exerciseId) {
   notify('set');
 }
 
-/** Add an exercise mid-session. Only ids from the library are accepted by the
- *  caller, which is what keeps the L5-S1 constraints intact — the library is
- *  the safety filter, so anything pickable is permitted. */
+/** Which bar, grip or equipment an exercise is being done with ('' = not said). */
+export function setVariant(sessionId, exerciseId, variant) {
+  const session = state.sessions.find(s => s.id === sessionId);
+  const entry = session?.entries.find(e => e.exerciseId === exerciseId);
+  if (!entry) return;
+  if (variant) entry.variant = variant;
+  else delete entry.variant;
+  persist();
+  notify('variant');
+}
+
+/** Add an exercise mid-session. */
 export function addExercise(sessionId, exerciseId, sets = 3) {
   const session = state.sessions.find(s => s.id === sessionId);
   if (!session) return;
   if (session.entries.some(e => e.exerciseId === exerciseId)) return;   // already there
   session.entries.push({
     exerciseId,
+    ...lastVariant(exerciseId),
     addedDuringSession: true,
     sets: Array.from({ length: sets }, () => ({ weight: null, reps: null, done: false }))
   });
@@ -259,6 +313,8 @@ export function substitute(sessionId, fromExerciseId, toExerciseId) {
   // Keep pointing at what the plan prescribed, however many swaps deep.
   const planned = entry.substitutedFor ?? fromExerciseId;
   entry.exerciseId = toExerciseId;
+  delete entry.variant;
+  Object.assign(entry, lastVariant(toExerciseId));
   if (planned === toExerciseId) delete entry.substitutedFor;   // swapped back
   else entry.substitutedFor = planned;
   // A superset partner follows the swap rather than naming a movement that's gone.
@@ -283,7 +339,9 @@ export function updateSessionMeta(sessionId, patch) {
 export function finishSession(sessionId, { notes, bodyweight } = {}) {
   const session = state.sessions.find(s => s.id === sessionId);
   if (!session) return;
-  session.completedAt = new Date().toISOString();
+  // Finishing yesterday's workout today: it ended when it was last touched.
+  session.completedAt = isStale(session) ? session.touchedAt ?? session.startedAt : new Date().toISOString();
+  delete session.touchedAt;
   if (notes) session.notes = notes;
   if (bodyweight != null) session.bodyweight = bodyweight;
   // Drop sets that were never performed so they don't skew volume.
@@ -341,15 +399,36 @@ export function sessionNames(db, session) {
   };
 }
 
-/** Last completed sets for an exercise — powers the "last time" hint. */
-export function lastPerformance(exerciseId) {
-  for (let i = state.sessions.length - 1; i >= 0; i--) {
-    const s = state.sessions[i];
+/** Completed entries for an exercise, newest first: [{ date, variant, sets }]. */
+function pastEntries(exerciseId) {
+  const id = canonical(exerciseId).exerciseId;
+  const out = [];
+  for (const s of state.sessions) {
     if (!s.completedAt) continue;
-    const entry = s.entries.find(e => e.exerciseId === exerciseId);
-    if (entry?.sets.length) return { date: s.date, sets: entry.sets };
+    for (const e of s.entries) {
+      const c = canonical(e.exerciseId, e.variant);
+      if (c.exerciseId === id && e.sets.length) out.unshift({ date: s.date, variant: c.variant, sets: e.sets });
+    }
   }
-  return null;
+  return out;
+}
+
+/** Last completed sets for an exercise — powers the "last time" hint. Weights
+ *  differ between bars, so with a variant it's that variant's last time; failing
+ *  that, the last one logged without saying which (`unspecified: true`). */
+export function lastPerformance(exerciseId, variant) {
+  const past = pastEntries(exerciseId), want = canonical(exerciseId, variant).variant;
+  if (!want) return past[0] ?? null;
+  const same = past.find(p => p.variant === want);
+  if (same) return same;
+  const vague = past.find(p => !p.variant);
+  return vague ? { ...vague, unspecified: true } : null;
+}
+
+/** Sets of every past session with exactly this variant, newest first. */
+export function pastSets(exerciseId, variant) {
+  const want = canonical(exerciseId, variant).variant;
+  return pastEntries(exerciseId).filter(p => p.variant === want).map(p => p.sets);
 }
 
 // ---------------------------------------------------------------------------
@@ -394,11 +473,9 @@ export function mergeSessions(sessions) {
   const seen = new Set(state.sessions.map(s => s.id));
   const added = incoming.filter(s => !seen.has(s.id));
   if (added.length) {
-    // Plain `<` on ISO strings, not localeCompare: it sorts identically, is far
-    // faster, and — unlike a method call on a field — can't throw. (Invalid
-    // rows, including any without startedAt, are already filtered out above.)
-    state.sessions = [...state.sessions, ...added].sort((a, b) =>
-      a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0);
+    // Rows without startedAt are already filtered out above.
+    state.sessions = [...state.sessions, ...added];
+    sortSessions();
     persist();
     notify('import');
   }

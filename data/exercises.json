@@ -11,7 +11,7 @@
       "dumbbell"
     ],
     "icon": "incline-bench",
-    "support": "incline-bench",
+    "image": "assets/exercises/incline-db-press.jpg",
     "primaryMuscles": [
       "upper-chest"
     ],
@@ -20,18 +20,17 @@
       "triceps"
     ],
     "cues": [
-      "Bench at 30° — steeper turns it into a shoulder press",
+      "Bench at about 30° — steeper shifts the work to the front delts",
       "Lower slowly to chest level, elbows slightly tucked",
       "Press smoothly, no bounce"
     ],
-    "setupNotes": "Glutes stay on the bench. Don't arch the lower back to move more weight.",
+    "setupNotes": "Feet flat, shoulder blades pulled back and down. A slight natural arch is fine — keep your glutes on the bench.",
     "alternatives": [
-      "machine-chest-press",
       "incline-smith-press",
-      "flat-bench-press",
-      "high-low-cable-fly"
+      "flat-db-press",
+      "machine-chest-press",
+      "low-high-cable-fly"
     ],
-    "image": "assets/exercises/incline-db-press.jpg",
     "demoUrl": "https://www.instagram.com/reel/DGwtOwSMAJh/"
   },
   {
@@ -45,7 +44,7 @@
       "machine"
     ],
     "icon": "chest-press",
-    "support": "high-back-seat",
+    "image": "assets/exercises/machine-chest-press.jpg",
     "primaryMuscles": [
       "mid-chest"
     ],
@@ -54,16 +53,16 @@
       "triceps"
     ],
     "cues": [
-      "Bring your elbows together at the top",
-      "Back flat against the pad throughout"
+      "Handles level with your mid-chest",
+      "Drive your elbows toward each other, not just the handles forward",
+      "Shoulder blades stay back against the pad"
     ],
     "alternatives": [
-      "incline-db-press",
       "flat-bench-press",
-      "pec-deck-fly",
-      "high-low-cable-fly"
+      "flat-db-press",
+      "incline-db-press",
+      "pec-deck-fly"
     ],
-    "image": "assets/exercises/machine-chest-press.jpg",
     "demoUrl": "https://www.instagram.com/reel/DUW7SXhCXHF/"
   },
   {
@@ -77,7 +76,7 @@
       "smith"
     ],
     "icon": "smith-machine",
-    "support": "incline-bench",
+    "image": "assets/exercises/incline-smith-press.jpg",
     "primaryMuscles": [
       "upper-chest"
     ],
@@ -86,46 +85,49 @@
       "triceps"
     ],
     "cues": [
-      "Bench at 30°",
-      "Lower to upper chest, elbows tucked",
+      "Bench at about 30°",
+      "Lower to the upper chest, elbows slightly tucked",
       "Press up smoothly"
     ],
-    "setupNotes": "The fixed bar path means you can push hard without stabilising — keep the back flat.",
+    "setupNotes": "Set the bench so the bar comes down to your upper chest. The fixed path removes the balancing, so set the safety stops and you can push close to failure.",
     "alternatives": [
       "incline-db-press",
       "machine-chest-press"
-    ],
-    "image": "assets/exercises/incline-smith-press.jpg"
+    ]
   },
   {
     "id": "flat-bench-press",
     "name": "Flat Bench Press",
+    "aliases": [
+      "bench press",
+      "barbell bench press"
+    ],
     "pattern": "horizontal-push",
     "equipment": [
       "barbell"
     ],
     "icon": "barbell-bench",
-    "support": "supine-bench",
+    "image": "assets/exercises/flat-bench-press.jpg",
     "primaryMuscles": [
-      "mid-chest",
-      "lower-chest"
+      "mid-chest"
     ],
     "secondaryMuscles": [
+      "lower-chest",
       "front-delts",
       "triceps"
     ],
     "cues": [
-      "Glutes glued to the bench",
-      "No hyper-arching the lower back",
-      "Controlled descent to the chest"
+      "Shoulder blades pinched back and down",
+      "Lower under control to the lower chest, forearms vertical",
+      "Feet planted, glutes on the bench"
     ],
-    "setupNotes": "Permitted alternative to the machine press, but only with a flat lower back. If you feel the need to arch, switch back to the machine.",
+    "setupNotes": "Eyes under the bar before you unrack. A natural arch is fine. Use a spotter or safety arms for hard sets.",
     "alternatives": [
+      "flat-db-press",
       "machine-chest-press",
       "incline-db-press",
-      "high-low-cable-fly"
+      "dips"
     ],
-    "image": "assets/exercises/flat-bench-press.jpg",
     "demoUrl": "https://www.instagram.com/reel/DHKtPRJRgow/"
   },
   {
@@ -140,7 +142,7 @@
       "machine"
     ],
     "icon": "pec-deck",
-    "support": "high-back-seat",
+    "image": "assets/exercises/pec-deck-fly.jpg",
     "primaryMuscles": [
       "mid-chest"
     ],
@@ -149,14 +151,15 @@
     ],
     "cues": [
       "Keep a slight bend in the elbows",
-      "Squeeze the chest at the middle",
+      "Squeeze the chest as the handles meet",
       "Control the return"
     ],
+    "setupNotes": "Seat height so the handles are level with your mid-chest.",
     "alternatives": [
+      "flat-db-press",
       "machine-chest-press",
       "high-low-cable-fly"
     ],
-    "image": "assets/exercises/pec-deck-fly.jpg",
     "demoUrl": "https://www.instagram.com/reel/DL05ecRtg30/"
   },
   {
@@ -173,23 +176,23 @@
     ],
     "icon": "cable-stack",
     "image": "assets/exercises/high-low-cable-fly.jpg",
-    "support": "standing-braced",
     "primaryMuscles": [
       "lower-chest"
     ],
     "secondaryMuscles": [
-      "mid-chest"
+      "mid-chest",
+      "front-delts"
     ],
     "cues": [
       "Sweep down and together, hands finishing in front of the hips",
       "Slight bend in the elbows, held constant",
       "Squeeze at the bottom, control the return"
     ],
-    "setupNotes": "Both pulleys set high. Torso stays upright and braced — no forward lean or hinge, which is what keeps this spine-neutral. The downward angle is what biases the lower chest.",
+    "setupNotes": "Both pulleys set high, one foot slightly forward for balance. The downward angle is what shifts the work to the lower chest.",
     "alternatives": [
+      "dips",
       "pec-deck-fly",
-      "machine-chest-press",
-      "flat-bench-press"
+      "low-high-cable-fly"
     ]
   },
   {
@@ -203,7 +206,7 @@
       "machine"
     ],
     "icon": "shoulder-press",
-    "support": "high-back-seat",
+    "image": "assets/exercises/machine-shoulder-press.jpg",
     "primaryMuscles": [
       "front-delts"
     ],
@@ -213,14 +216,14 @@
     ],
     "cues": [
       "Chest tall, back against the pad",
-      "Avoid leaning back to drive the weight"
+      "Press up without shrugging",
+      "Lower until the handles are about ear height"
     ],
-    "setupNotes": "Seated with a high backrest — this is the permitted substitute for a standing overhead press.",
+    "setupNotes": "Seat height so the handles start at about shoulder level.",
     "alternatives": [
-      "seated-db-lateral-raise",
-      "seated-db-shoulder-press"
+      "seated-db-shoulder-press",
+      "overhead-press"
     ],
-    "image": "assets/exercises/machine-shoulder-press.jpg",
     "demoUrl": "https://www.instagram.com/reel/DKDrd1hRt2u/"
   },
   {
@@ -234,21 +237,20 @@
       "dumbbell"
     ],
     "icon": "lateral-raise",
-    "support": "seated-upright",
+    "image": "assets/exercises/seated-db-lateral-raise.jpg",
     "primaryMuscles": [
       "side-delts"
     ],
     "cues": [
       "Lead with your elbows",
-      "Avoid shrugging",
-      "Control the lowering"
+      "Stop at shoulder height",
+      "Don't shrug — control the lowering"
     ],
-    "setupNotes": "Seated removes the torso sway that a standing raise invites.",
+    "setupNotes": "Sitting takes away the body swing, so expect to use less weight than standing.",
     "alternatives": [
       "cable-lateral-raise",
       "machine-lateral-raise"
-    ],
-    "image": "assets/exercises/seated-db-lateral-raise.jpg"
+    ]
   },
   {
     "id": "cable-lateral-raise",
@@ -258,7 +260,7 @@
       "cable"
     ],
     "icon": "cable-stack",
-    "support": "seated-upright",
+    "image": "assets/exercises/cable-lateral-raise.jpg",
     "primaryMuscles": [
       "side-delts"
     ],
@@ -268,11 +270,11 @@
       "Stop at shoulder height",
       "Constant tension — don't let the stack rest"
     ],
+    "setupNotes": "Pulley at the bottom, cable running across your body from the opposite side.",
     "alternatives": [
       "seated-db-lateral-raise",
       "machine-lateral-raise"
     ],
-    "image": "assets/exercises/cable-lateral-raise.jpg",
     "demoUrl": "https://www.instagram.com/reel/DWw3MA8Cipp/"
   },
   {
@@ -289,7 +291,6 @@
     ],
     "icon": "machine",
     "image": "assets/exercises/machine-lateral-raise.jpg",
-    "support": "high-back-seat",
     "primaryMuscles": [
       "side-delts"
     ],
@@ -298,7 +299,7 @@
       "Stop at shoulder height",
       "Shoulders down — don't shrug into it"
     ],
-    "setupNotes": "Seat height so the pivot lines up with your shoulder joint. The fixed path means no torso sway at all, which makes this the most spine-neutral lateral raise of the three.",
+    "setupNotes": "Seat height so the machine's pivot lines up with your shoulder joint.",
     "alternatives": [
       "seated-db-lateral-raise",
       "cable-lateral-raise"
@@ -309,54 +310,81 @@
     "id": "overhead-rope-extension",
     "name": "Seated High-Back Overhead Rope Extension",
     "aliases": [
-      "overhead tricep extension"
+      "overhead tricep extension",
+      "overhead triceps extension"
     ],
     "pattern": "isolation",
     "equipment": [
       "cable"
     ],
     "icon": "cable-stack",
-    "support": "high-back-seat",
+    "image": "assets/exercises/overhead-rope-extension.jpg",
     "primaryMuscles": [
       "triceps"
     ],
     "cues": [
-      "Elbows tucked and close to the head",
-      "Extend the rope out in front of you",
-      "Twist the pinkies outwards at the end"
+      "Elbows pointing forward and close to the head",
+      "Straighten the arms fully, up and slightly forward",
+      "Spread the rope ends apart at the top"
     ],
-    "setupNotes": "High backrest is required — this is what keeps the overhead position from arching the lower back.",
+    "setupNotes": "Sit facing away from the stack. Arms overhead puts the long head of the triceps on a stretch. Ribs down so the work stays in the arms.",
     "alternatives": [
+      "skull-crusher",
       "tricep-pushdown"
     ],
-    "image": "assets/exercises/overhead-rope-extension.jpg",
     "demoUrl": "https://www.instagram.com/reel/DH9mzcPxlb4/"
   },
   {
     "id": "tricep-pushdown",
-    "name": "Tricep Cable Pushdown",
+    "name": "Triceps Cable Pushdown",
     "aliases": [
+      "tricep pushdown",
       "straight bar pushdown",
-      "rope pushdown"
+      "rope pushdown",
+      "v-bar pushdown"
     ],
     "pattern": "isolation",
     "equipment": [
       "cable"
     ],
+    "variantLabel": "Handle",
+    "variants": [
+      {
+        "id": "straight-bar",
+        "name": "Straight bar"
+      },
+      {
+        "id": "v-bar",
+        "name": "V-bar"
+      },
+      {
+        "id": "rope",
+        "name": "Rope"
+      },
+      {
+        "id": "ez-bar",
+        "name": "EZ bar"
+      },
+      {
+        "id": "single",
+        "name": "Single handle (one arm)"
+      }
+    ],
     "icon": "cable-stack",
-    "support": "standing-braced",
+    "image": "assets/exercises/tricep-pushdown.jpg",
     "primaryMuscles": [
       "triceps"
     ],
     "cues": [
-      "Keep the elbows still",
-      "Push the bar straight down",
-      "Pause at the bottom"
+      "Keep the elbows still at your sides",
+      "Push down until the arms are straight",
+      "Pause at the bottom, control the return"
     ],
     "alternatives": [
-      "overhead-rope-extension"
+      "overhead-rope-extension",
+      "skull-crusher",
+      "dips"
     ],
-    "image": "assets/exercises/tricep-pushdown.jpg",
     "demoUrl": "https://www.instagram.com/reel/DLOIzquxEkB/"
   },
   {
@@ -364,15 +392,48 @@
     "name": "Lat Pulldown",
     "aliases": [
       "pulldown",
-      "wide grip pulldown"
+      "wide grip pulldown",
+      "neutral grip pulldown",
+      "close grip pulldown"
     ],
     "pattern": "vertical-pull",
     "equipment": [
       "machine",
       "cable"
     ],
+    "variantLabel": "Bar",
+    "variants": [
+      {
+        "id": "wide-bar",
+        "name": "Wide bar"
+      },
+      {
+        "id": "medium-overhand",
+        "name": "Straight bar, shoulder width"
+      },
+      {
+        "id": "underhand",
+        "name": "Straight bar, underhand"
+      },
+      {
+        "id": "neutral-close",
+        "name": "Close neutral (V-handle)"
+      },
+      {
+        "id": "neutral-medium",
+        "name": "Medium neutral bar"
+      },
+      {
+        "id": "neutral-wide",
+        "name": "Wide neutral bar"
+      },
+      {
+        "id": "single",
+        "name": "Single handle (one arm)"
+      }
+    ],
     "icon": "lat-pulldown",
-    "support": "seated-thigh-pad",
+    "image": "assets/exercises/lat-pulldown.jpg",
     "primaryMuscles": [
       "lats"
     ],
@@ -382,31 +443,51 @@
     ],
     "cues": [
       "Pull the elbows down toward your ribs",
-      "Chest tall",
-      "Avoid leaning back"
+      "Chest tall, slight lean back at most — no swinging",
+      "Let the lats stretch fully at the top"
     ],
-    "image": "assets/exercises/lat-pulldown.jpg",
-    "demoUrl": "https://www.instagram.com/reel/DFl0Oksg9EI/",
+    "setupNotes": "Thigh pad snug so you don't lift off the seat. Bar to the upper chest, never behind the neck.",
     "alternatives": [
+      "pull-up",
       "machine-high-row",
-      "neutral-grip-pulldown"
-    ]
+      "straight-arm-cable-pushdown"
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DFl0Oksg9EI/"
   },
   {
     "id": "chest-supported-row",
-    "name": "Chest-Supported Dumbbell / Machine Row",
+    "name": "Chest-Supported Row",
     "aliases": [
-      "chest supported row",
       "incline bench row",
-      "leverage row"
+      "leverage row",
+      "dumbbell row on bench"
     ],
     "pattern": "horizontal-pull",
     "equipment": [
       "dumbbell",
       "machine"
     ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells on incline bench"
+      },
+      {
+        "id": "machine-neutral",
+        "name": "Machine, neutral grip"
+      },
+      {
+        "id": "machine-wide",
+        "name": "Machine, wide grip"
+      },
+      {
+        "id": "t-bar",
+        "name": "Chest-supported T-bar"
+      }
+    ],
     "icon": "chest-supported-row",
-    "support": "chest-supported",
+    "image": "assets/exercises/chest-supported-row.jpg",
     "primaryMuscles": [
       "upper-back",
       "lats"
@@ -416,15 +497,16 @@
       "rear-delts"
     ],
     "cues": [
-      "Drive the elbows up and back",
-      "Squeeze the shoulder blades",
-      "Avoid shrugging"
+      "Drive the elbows back",
+      "Squeeze the shoulder blades together",
+      "Chest stays on the pad, no shrugging"
     ],
-    "setupNotes": "Bench at 30-45°. Chest stays on the pad the whole set — that pad is what replaces a standing bent-over row.",
+    "setupNotes": "With dumbbells, set the bench at 30–45°. Elbows flared works the upper back more; elbows close to the body, the lats more.",
     "alternatives": [
-      "lat-pulldown"
+      "seated-cable-row",
+      "one-arm-db-row",
+      "machine-high-row"
     ],
-    "image": "assets/exercises/chest-supported-row.jpg",
     "demoUrl": "https://www.instagram.com/reel/Db9ZT5mK5wg/"
   },
   {
@@ -439,7 +521,7 @@
       "dumbbell"
     ],
     "icon": "chest-supported-row",
-    "support": "chest-supported",
+    "image": "assets/exercises/chest-supported-rear-delt-fly.jpg",
     "primaryMuscles": [
       "rear-delts"
     ],
@@ -448,15 +530,15 @@
       "traps"
     ],
     "cues": [
-      "Lead with the elbows outwards, then slightly upwards",
-      "Keep the arms slightly bent",
-      "Avoid shrugging"
+      "Raise the arms out to the sides, leading with the elbows",
+      "Keep a slight bend in the arms",
+      "Don't shrug or row it"
     ],
-    "setupNotes": "Chest on the pad. This is the supported replacement for a bent-over fly.",
+    "setupNotes": "Chest on an incline bench at 30–45°. Go light — momentum turns this into a row.",
     "alternatives": [
-      "reverse-pec-deck"
+      "reverse-pec-deck",
+      "face-pull"
     ],
-    "image": "assets/exercises/chest-supported-rear-delt-fly.jpg",
     "demoUrl": "https://www.instagram.com/reel/DcPpK-MqFM-/"
   },
   {
@@ -470,22 +552,23 @@
       "machine"
     ],
     "icon": "pec-deck",
-    "support": "chest-supported",
+    "image": "assets/exercises/reverse-pec-deck.jpg",
     "primaryMuscles": [
       "rear-delts"
     ],
     "secondaryMuscles": [
-      "upper-back"
+      "upper-back",
+      "traps"
     ],
     "cues": [
       "Chest against the pad",
-      "Lead with the elbows",
+      "Lead with the elbows, arms nearly straight",
       "Squeeze and control the return"
     ],
     "alternatives": [
-      "chest-supported-rear-delt-fly"
+      "chest-supported-rear-delt-fly",
+      "face-pull"
     ],
-    "image": "assets/exercises/reverse-pec-deck.jpg",
     "demoUrl": "https://www.instagram.com/reel/DUGk4gbCTHR/"
   },
   {
@@ -499,7 +582,7 @@
       "dumbbell"
     ],
     "icon": "incline-bench",
-    "support": "incline-bench",
+    "image": "assets/exercises/incline-db-curl.jpg",
     "primaryMuscles": [
       "biceps"
     ],
@@ -507,26 +590,49 @@
       "forearms"
     ],
     "cues": [
-      "Keep the elbows behind your body",
-      "Curl from upper forearm to lower bicep, not dumbbell to shoulder",
-      "Lower slowly"
+      "Let the arms hang straight down, elbows behind your body",
+      "Curl without letting the elbows drift forward",
+      "Lower slowly to a full stretch"
     ],
-    "setupNotes": "Bench at 45-60°. The incline puts the long head on stretch.",
+    "setupNotes": "Bench at 45–60°. The incline puts the long head of the biceps on a stretch.",
     "alternatives": [
-      "cable-curl"
+      "db-curl",
+      "cable-curl",
+      "preacher-curl"
     ],
-    "image": "assets/exercises/incline-db-curl.jpg",
     "demoUrl": "https://www.instagram.com/reel/DGCNwCCOHKY/"
   },
   {
     "id": "cable-curl",
     "name": "Cable Curl",
+    "aliases": [
+      "biceps cable curl"
+    ],
     "pattern": "isolation",
     "equipment": [
       "cable"
     ],
+    "variantLabel": "Handle",
+    "variants": [
+      {
+        "id": "straight-bar",
+        "name": "Straight bar"
+      },
+      {
+        "id": "ez-bar",
+        "name": "EZ bar"
+      },
+      {
+        "id": "rope",
+        "name": "Rope (hammer grip)"
+      },
+      {
+        "id": "single",
+        "name": "Single handle (one arm)"
+      }
+    ],
     "icon": "cable-stack",
-    "support": "standing-braced",
+    "image": "assets/exercises/cable-curl.jpg",
     "primaryMuscles": [
       "biceps"
     ],
@@ -534,42 +640,63 @@
       "forearms"
     ],
     "cues": [
-      "Curl slowly, elbows tucked",
-      "Constant tension"
+      "Elbows tucked at your sides",
+      "Curl slowly and squeeze at the top",
+      "Keep tension on the cable at the bottom"
     ],
     "alternatives": [
-      "incline-db-curl"
+      "incline-db-curl",
+      "db-curl",
+      "preacher-curl"
     ],
-    "image": "assets/exercises/cable-curl.jpg",
     "demoUrl": "https://www.instagram.com/reel/DGUBy6ZSDnw/"
   },
   {
     "id": "straight-arm-cable-pushdown",
-    "name": "Standing Straight-Arm Cable Pushdown",
+    "name": "Straight-Arm Cable Pulldown",
     "aliases": [
-      "straight arm pulldown",
-      "lat pushdown"
+      "straight arm pushdown",
+      "lat pushdown",
+      "standing straight-arm pushdown"
     ],
-    "pattern": "core",
+    "pattern": "isolation",
     "equipment": [
       "cable"
     ],
+    "variantLabel": "Handle",
+    "variants": [
+      {
+        "id": "straight-bar",
+        "name": "Straight bar"
+      },
+      {
+        "id": "rope",
+        "name": "Rope"
+      },
+      {
+        "id": "wide-bar",
+        "name": "Wide bar"
+      }
+    ],
     "icon": "cable-stack",
-    "support": "standing-braced",
+    "image": "assets/exercises/straight-arm-cable-pushdown.jpg",
     "primaryMuscles": [
-      "lats",
-      "abs"
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "triceps"
     ],
     "cues": [
-      "Arms nearly straight, hinge only at the shoulder",
-      "Brace hard — resist the cable pulling you into extension",
-      "Continuous tension"
+      "Arms nearly straight, move only at the shoulder",
+      "Pull the bar down in an arc to your thighs",
+      "Brace your abs so the ribs don't flare"
     ],
-    "setupNotes": "Doubles as the anti-extension core movement and a lat finisher. Chosen over lying pullovers, which arch the spine.",
+    "setupNotes": "Step back and lean forward slightly so the lats stretch at the top.",
     "alternatives": [
-      "bear-plank"
+      "pullover",
+      "lat-pulldown"
     ],
-    "image": "assets/exercises/straight-arm-cable-pushdown.jpg",
     "demoUrl": "https://www.instagram.com/reel/DEgp3JTxHKy/"
   },
   {
@@ -577,27 +704,28 @@
     "name": "Seated Hamstring Curl",
     "aliases": [
       "leg curl",
-      "hamstring curl"
+      "hamstring curl",
+      "seated leg curl"
     ],
     "pattern": "isolation",
     "equipment": [
       "machine"
     ],
     "icon": "hamstring-curl",
-    "support": "high-back-seat",
+    "image": "assets/exercises/seated-hamstring-curl.jpg",
     "primaryMuscles": [
       "hamstrings"
     ],
     "cues": [
-      "Pull the heels back",
+      "Pull the heels down and back",
       "Squeeze the hamstrings",
-      "Control the return"
+      "Control the return to a full stretch"
     ],
-    "setupNotes": "One half of the RDL replacement — this is the knee-flexion half.",
+    "setupNotes": "Knees lined up with the machine's pivot, thigh pad snug. Sitting trains the hamstrings in a more stretched position than lying.",
     "alternatives": [
-      "single-leg-glute-bridge"
+      "lying-leg-curl",
+      "romanian-deadlift"
     ],
-    "image": "assets/exercises/seated-hamstring-curl.jpg",
     "demoUrl": "https://www.instagram.com/reel/DCsT5n8SVra/"
   },
   {
@@ -608,7 +736,7 @@
       "machine"
     ],
     "icon": "leg-extension",
-    "support": "high-back-seat",
+    "image": "assets/exercises/leg-extension.jpg",
     "primaryMuscles": [
       "quads"
     ],
@@ -616,10 +744,11 @@
       "Extend fully and squeeze the quads",
       "Lower slowly with control"
     ],
+    "setupNotes": "Knees lined up with the machine's pivot, pad just above the ankles.",
     "alternatives": [
-      "seated-horizontal-leg-press"
+      "seated-horizontal-leg-press",
+      "hack-squat"
     ],
-    "image": "assets/exercises/leg-extension.jpg",
     "demoUrl": "https://www.instagram.com/reel/DKA0x43NoU6/"
   },
   {
@@ -634,27 +763,27 @@
       "machine"
     ],
     "icon": "leg-press",
-    "support": "high-back-seat",
+    "image": "assets/exercises/seated-horizontal-leg-press.jpg",
     "primaryMuscles": [
       "quads",
       "glutes"
     ],
     "secondaryMuscles": [
-      "hamstrings",
       "adductors"
     ],
     "cues": [
-      "Stop at 90° knee flexion — no deeper",
-      "Drive through the mid-foot",
-      "Push out and up in a scooping motion",
-      "Don't lock out the knees"
+      "Go as deep as you can with your hips and lower back staying on the pad",
+      "Push through the whole foot",
+      "Knees track over the toes",
+      "Stop just short of locking the knees"
     ],
-    "setupNotes": "Hard depth limit: 90° at the knee. Going deeper rounds the lumbar spine (butt-wink) and is the single biggest risk in this session. Seated horizontal is preferred over the 45° incline version.",
-    "formLimit": "Max 90° knee flexion",
+    "setupNotes": "Feet about shoulder width, mid-platform. Lower on the platform works the quads more; higher, the glutes.",
     "alternatives": [
-      "leg-extension"
+      "leg-press-45",
+      "hack-squat",
+      "back-squat",
+      "goblet-squat"
     ],
-    "image": "assets/exercises/seated-horizontal-leg-press.jpg",
     "demoUrl": "https://www.instagram.com/reel/DKySd0Gxn-Y/"
   },
   {
@@ -668,7 +797,7 @@
       "bodyweight"
     ],
     "icon": "glute-bridge",
-    "support": "supine-floor",
+    "image": "assets/exercises/single-leg-glute-bridge.jpg",
     "primaryMuscles": [
       "glutes"
     ],
@@ -679,13 +808,13 @@
     "cues": [
       "Drive the hips up through the heel",
       "Squeeze the glute at the top",
-      "Ribs down — don't arch to get higher"
+      "Ribs down — finish with the glute, not the lower back"
     ],
-    "setupNotes": "The hip-extension half of the RDL replacement. Supine, so there's no shear load on the spine.",
+    "setupNotes": "Foot close enough that the shin is vertical at the top.",
     "alternatives": [
-      "seated-hamstring-curl"
-    ],
-    "image": "assets/exercises/single-leg-glute-bridge.jpg"
+      "hip-thrust",
+      "cable-kickback"
+    ]
   },
   {
     "id": "hip-abduction-machine",
@@ -702,7 +831,6 @@
     ],
     "icon": "machine",
     "image": "assets/exercises/hip-abduction-machine.jpg",
-    "support": "high-back-seat",
     "primaryMuscles": [
       "abductors"
     ],
@@ -711,12 +839,12 @@
     ],
     "cues": [
       "Push the knees apart against the pads",
-      "Sit tall with your back on the pad — don't lean forward to get more range",
-      "Pause at the widest point, control the return"
+      "Pause at the widest point",
+      "Control the return — don't let the stack slam"
     ],
-    "setupNotes": "Legs-out direction. Seated with a backrest, so no spinal load — safe under the L5-S1 constraints. Leaning the torso forward is the only way to make this movement a problem; keep the back against the pad.",
+    "setupNotes": "Sitting upright targets the side glutes. Leaning forward from the hips brings in more of the upper glute max.",
     "alternatives": [
-      "hip-adduction-machine",
+      "cable-kickback",
       "single-leg-glute-bridge"
     ],
     "demoUrl": "https://www.instagram.com/reel/DBPyL-tSN-g/"
@@ -736,19 +864,15 @@
     ],
     "icon": "machine",
     "image": "assets/exercises/hip-adduction-machine.jpg",
-    "support": "high-back-seat",
     "primaryMuscles": [
       "adductors"
     ],
     "cues": [
       "Squeeze the knees together against the pads",
-      "Back stays on the pad, hips square",
-      "Control the opening — don't let the stack pull you apart"
+      "Hips square, back on the pad",
+      "Control the opening to a comfortable stretch"
     ],
-    "setupNotes": "Legs-in direction, the same machine set the other way. Seated and supported, so no spinal load.",
-    "alternatives": [
-      "hip-abduction-machine"
-    ]
+    "setupNotes": "Start with a narrower opening and widen it over the weeks."
   },
   {
     "id": "seated-calf-raise",
@@ -758,20 +882,23 @@
       "machine"
     ],
     "icon": "calf-raise",
-    "support": "seated-upright",
+    "image": "assets/exercises/seated-calf-raise.jpg",
     "primaryMuscles": [
       "calves"
     ],
     "cues": [
+      "Full stretch at the bottom",
       "Pause at the top",
-      "Full stretch at the bottom"
+      "No bouncing"
     ],
-    "setupNotes": "Seated keeps the load off the spine — a standing calf raise loads the shoulders.",
-    "image": "assets/exercises/seated-calf-raise.jpg"
+    "setupNotes": "With the knees bent this mostly trains the soleus, the deeper calf muscle. Standing raises train the larger outer calf muscle more.",
+    "alternatives": [
+      "standing-calf-raise"
+    ]
   },
   {
     "id": "pallof-press",
-    "name": "Pallof Press (Cable Stack)",
+    "name": "Pallof Press",
     "aliases": [
       "pallof"
     ],
@@ -780,7 +907,7 @@
       "cable"
     ],
     "icon": "cable-stack",
-    "support": "standing-braced",
+    "image": "assets/exercises/pallof-press.jpg",
     "primaryMuscles": [
       "obliques",
       "abs"
@@ -788,14 +915,14 @@
     "unilateral": true,
     "cues": [
       "Resist the rotation — the cable wants to twist you",
-      "Press straight out, ribs down",
-      "Breathe"
+      "Press straight out from the chest, ribs down",
+      "Keep breathing"
     ],
-    "setupNotes": "Anti-rotation. The work is in not moving.",
+    "setupNotes": "Cable at chest height, standing side-on to the stack. The work is in not moving.",
     "alternatives": [
-      "half-kneeling-pallof-press"
-    ],
-    "image": "assets/exercises/pallof-press.jpg"
+      "half-kneeling-pallof-press",
+      "side-plank-knee-modified"
+    ]
   },
   {
     "id": "half-kneeling-pallof-press",
@@ -805,23 +932,22 @@
       "cable"
     ],
     "icon": "cable-stack",
-    "support": "half-kneeling",
+    "image": "assets/exercises/half-kneeling-pallof-press.jpg",
     "primaryMuscles": [
       "obliques",
       "abs"
     ],
     "unilateral": true,
     "cues": [
-      "Tall spine, glute of the down leg squeezed",
-      "Resist rotation",
-      "Press slow"
+      "Stand tall through the spine, squeeze the glute of the down leg",
+      "Resist the rotation",
+      "Press slowly"
     ],
-    "setupNotes": "Half-kneeling takes the legs out and makes the core do the anti-rotation work. Replaces suitcase carries.",
+    "setupNotes": "Kneeling on one knee takes the legs out of it, so the trunk does more of the work.",
     "alternatives": [
       "pallof-press",
       "side-plank-knee-modified"
-    ],
-    "image": "assets/exercises/half-kneeling-pallof-press.jpg"
+    ]
   },
   {
     "id": "side-plank-knee-modified",
@@ -834,7 +960,7 @@
       "bodyweight"
     ],
     "icon": "plank",
-    "support": "side-lying",
+    "image": "assets/exercises/side-plank-knee-modified.jpg",
     "primaryMuscles": [
       "obliques"
     ],
@@ -848,11 +974,11 @@
       "Hips stacked, don't sag",
       "Hold — no movement"
     ],
-    "setupNotes": "Anti-lateral-flexion. Knees down keeps the lever short and the spine neutral.",
+    "setupNotes": "Works the side of the trunk. Straighten the legs when the knee version gets easy.",
     "alternatives": [
-      "half-kneeling-pallof-press"
-    ],
-    "image": "assets/exercises/side-plank-knee-modified.jpg"
+      "pallof-press",
+      "plank"
+    ]
   },
   {
     "id": "bear-plank",
@@ -862,7 +988,7 @@
       "bodyweight"
     ],
     "icon": "plank",
-    "support": "quadruped",
+    "image": "assets/exercises/bear-plank.jpg",
     "primaryMuscles": [
       "abs"
     ],
@@ -870,15 +996,15 @@
       "obliques"
     ],
     "cues": [
-      "Knees an inch off the floor",
+      "Knees about 3 cm off the floor",
       "Flat back, ribs down",
-      "Hold still"
+      "Hold still and keep breathing"
     ],
-    "setupNotes": "Anti-extension without the lower-back arch that deadbugs and captain's chair invite.",
+    "setupNotes": "Hands under the shoulders, knees under the hips.",
     "alternatives": [
-      "straight-arm-cable-pushdown"
-    ],
-    "image": "assets/exercises/bear-plank.jpg"
+      "plank",
+      "deadbug"
+    ]
   },
   {
     "id": "machine-high-row",
@@ -891,7 +1017,7 @@
     "equipment": [
       "machine"
     ],
-    "support": "chest-supported",
+    "icon": "lat-pulldown",
     "primaryMuscles": [
       "lats"
     ],
@@ -903,11 +1029,9 @@
       "Pull down and back toward the hips",
       "Chest stays on the pad"
     ],
-    "icon": "lat-pulldown",
     "alternatives": [
       "lat-pulldown",
-      "chest-supported-row",
-      "neutral-grip-pulldown"
+      "chest-supported-row"
     ]
   },
   {
@@ -917,13 +1041,13 @@
       "neutral grip pulldown",
       "close grip pulldown"
     ],
+    "retired": true,
     "pattern": "vertical-pull",
     "equipment": [
       "machine",
       "cable"
     ],
     "icon": "lat-pulldown",
-    "support": "seated-thigh-pad",
     "primaryMuscles": [
       "lats"
     ],
@@ -937,8 +1061,7 @@
       "Chest tall, no lean-back"
     ],
     "alternatives": [
-      "lat-pulldown",
-      "machine-high-row"
+      "lat-pulldown"
     ]
   },
   {
@@ -953,7 +1076,6 @@
       "dumbbell"
     ],
     "icon": "shoulder-press",
-    "support": "high-back-seat",
     "primaryMuscles": [
       "front-delts"
     ],
@@ -962,13 +1084,1257 @@
       "triceps"
     ],
     "cues": [
-      "Back flat against a high (80-90 degree) backrest",
-      "Press without leaning back or arching",
-      "Lower under control to ear height"
+      "Back against an 80–90° backrest",
+      "Press up without flaring the ribs",
+      "Lower under control to about ear height"
     ],
-    "setupNotes": "Use an upright bench with a high backrest — the seated, supported substitute for a standing overhead press.",
     "alternatives": [
+      "machine-shoulder-press",
+      "overhead-press"
+    ]
+  },
+  {
+    "id": "pullover",
+    "name": "Dumbbell Pullover",
+    "pattern": "isolation",
+    "equipment": [
+      "dumbbell"
+    ],
+    "icon": "barbell-bench",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "mid-chest",
+      "triceps"
+    ],
+    "cues": [
+      "Slight elbow bend, kept through the whole arc",
+      "Lower until you feel the lats stretch, no further"
+    ],
+    "alternatives": [
+      "straight-arm-cable-pushdown"
+    ]
+  },
+  {
+    "id": "face-pull",
+    "name": "Face Pull",
+    "pattern": "horizontal-pull",
+    "equipment": [
+      "cable"
+    ],
+    "primaryMuscles": [
+      "rear-delts"
+    ],
+    "secondaryMuscles": [
+      "upper-back",
+      "traps"
+    ],
+    "cues": [
+      "Rope to the bridge of the nose",
+      "Elbows high and wide",
+      "Finish with the thumbs pointing back"
+    ],
+    "alternatives": [
+      "reverse-pec-deck",
+      "chest-supported-rear-delt-fly"
+    ]
+  },
+  {
+    "id": "front-raise",
+    "name": "Front Raise",
+    "pattern": "isolation",
+    "equipment": [
+      "dumbbell",
+      "cable"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      },
+      {
+        "id": "cable",
+        "name": "Cable"
+      },
+      {
+        "id": "plate",
+        "name": "Plate"
+      }
+    ],
+    "primaryMuscles": [
+      "front-delts"
+    ],
+    "cues": [
+      "Raise to shoulder height",
+      "No swing — brace and lift"
+    ],
+    "alternatives": [
+      "overhead-press",
       "machine-shoulder-press"
+    ]
+  },
+  {
+    "id": "db-curl",
+    "name": "Dumbbell Curl",
+    "pattern": "isolation",
+    "equipment": [
+      "dumbbell"
+    ],
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "cues": [
+      "Elbows pinned to your sides",
+      "Control the way down"
+    ],
+    "alternatives": [
+      "incline-db-curl",
+      "cable-curl",
+      "hammer-curl"
+    ]
+  },
+  {
+    "id": "romanian-deadlift",
+    "name": "Romanian Deadlift",
+    "aliases": [
+      "RDL",
+      "דדליפט רומני"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "barbell",
+      "dumbbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "barbell",
+        "name": "Barbell"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      },
+      {
+        "id": "smith",
+        "name": "Smith machine"
+      }
+    ],
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lower-back",
+      "forearms"
+    ],
+    "cues": [
+      "Push the hips back, weight close to the legs",
+      "Soft knees, flat back",
+      "Stop where the hamstrings stop you"
+    ],
+    "setupNotes": "Most people reach a good stretch between the knee and mid-shin. Add weight in small steps.",
+    "alternatives": [
+      "single-leg-rdl",
+      "seated-hamstring-curl",
+      "good-morning"
+    ]
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "name": "Bulgarian Split Squat",
+    "aliases": [
+      "בולגרי",
+      "rear foot elevated split squat"
+    ],
+    "pattern": "lunge",
+    "equipment": [
+      "dumbbell",
+      "bodyweight"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "bodyweight",
+        "name": "Bodyweight"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      },
+      {
+        "id": "smith",
+        "name": "Smith machine"
+      }
+    ],
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "adductors"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Rear foot on the bench, weight on the whole front foot",
+      "Lower straight down under control",
+      "Torso upright for quads, leaning slightly forward for glutes"
+    ],
+    "alternatives": [
+      "step-up",
+      "walking-lunge",
+      "goblet-squat"
+    ]
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Hip Thrust",
+    "aliases": [
+      "היפ טרסט"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "barbell",
+      "machine"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "barbell",
+        "name": "Barbell"
+      },
+      {
+        "id": "machine",
+        "name": "Machine"
+      },
+      {
+        "id": "smith",
+        "name": "Smith machine"
+      }
+    ],
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "quads"
+    ],
+    "cues": [
+      "Chin tucked, ribs down",
+      "Full lockout, squeeze the glutes at the top",
+      "Shins vertical at the top"
+    ],
+    "setupNotes": "Shoulder blades on the edge of the bench. Finish with the glutes, not by arching the lower back.",
+    "alternatives": [
+      "single-leg-glute-bridge",
+      "cable-kickback"
+    ]
+  },
+  {
+    "id": "back-squat",
+    "name": "Back Squat",
+    "aliases": [
+      "squat",
+      "barbell squat",
+      "סקוואט"
+    ],
+    "pattern": "squat",
+    "equipment": [
+      "barbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "barbell",
+        "name": "Free barbell"
+      },
+      {
+        "id": "smith",
+        "name": "Smith machine"
+      }
+    ],
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "adductors",
+      "lower-back"
+    ],
+    "cues": [
+      "Breathe in and brace before you descend",
+      "Knees track over the toes",
+      "As deep as you can with a neutral back"
+    ],
+    "setupNotes": "Set the safety arms just below your lowest position. Add weight in small steps.",
+    "alternatives": [
+      "hack-squat",
+      "goblet-squat",
+      "leg-press-45"
+    ]
+  },
+  {
+    "id": "step-up",
+    "name": "Step-Up",
+    "aliases": [
+      "סטפ אפ"
+    ],
+    "pattern": "lunge",
+    "equipment": [
+      "dumbbell",
+      "bodyweight"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "bodyweight",
+        "name": "Bodyweight"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      }
+    ],
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Drive through the top foot — don't push off the floor leg",
+      "Lower slowly"
+    ],
+    "setupNotes": "Start with a box that puts the thigh about level with the floor.",
+    "alternatives": [
+      "bulgarian-split-squat",
+      "walking-lunge"
+    ]
+  },
+  {
+    "id": "good-morning",
+    "name": "Good Morning",
+    "aliases": [
+      "גוד מורנינגס"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "barbell"
+    ],
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "lower-back"
+    ],
+    "cues": [
+      "Soft knees, hips back",
+      "Only as deep as the back stays flat"
+    ],
+    "setupNotes": "Start with the empty bar — this needs far less weight than an RDL.",
+    "alternatives": [
+      "romanian-deadlift",
+      "back-extension"
+    ]
+  },
+  {
+    "id": "single-leg-rdl",
+    "name": "Single-Leg Romanian Deadlift",
+    "aliases": [
+      "single-leg RDL",
+      "דדליפט רגל אחת"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "dumbbell"
+    ],
+    "primaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "lower-back"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Hinge at the hip — the back leg extends behind as a counterweight",
+      "Keep the hips square, don't let them rotate open",
+      "Flat back, stop where the hamstring stops you"
+    ],
+    "alternatives": [
+      "romanian-deadlift",
+      "seated-hamstring-curl"
+    ]
+  },
+  {
+    "id": "seated-cable-row",
+    "name": "Seated Cable Row",
+    "aliases": [
+      "cable row",
+      "חתירה בישיבה"
+    ],
+    "pattern": "horizontal-pull",
+    "equipment": [
+      "cable"
+    ],
+    "variantLabel": "Handle",
+    "variants": [
+      {
+        "id": "v-handle",
+        "name": "Close neutral (V-handle)"
+      },
+      {
+        "id": "neutral-medium",
+        "name": "Medium neutral bar"
+      },
+      {
+        "id": "wide-bar",
+        "name": "Wide bar"
+      },
+      {
+        "id": "single",
+        "name": "Single handle (one arm)"
+      }
+    ],
+    "primaryMuscles": [
+      "upper-back",
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "rear-delts"
+    ],
+    "cues": [
+      "Chest tall, pull to the belly button",
+      "Drive the elbows back and squeeze the shoulder blades",
+      "Let the shoulder blades slide forward for a stretch, without slumping"
+    ],
+    "alternatives": [
+      "chest-supported-row",
+      "one-arm-db-row"
+    ]
+  },
+  {
+    "id": "cable-kickback",
+    "name": "Cable Glute Kickback",
+    "aliases": [
+      "glute kickback",
+      "בעיטות עכוז"
+    ],
+    "pattern": "isolation",
+    "equipment": [
+      "cable"
+    ],
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Drive the heel back, squeeze the glute at the top",
+      "Lower back still — the movement is all hip"
+    ],
+    "alternatives": [
+      "hip-thrust",
+      "single-leg-glute-bridge"
+    ]
+  },
+  {
+    "id": "flat-db-press",
+    "name": "Flat Dumbbell Press",
+    "aliases": [
+      "dumbbell bench press"
+    ],
+    "pattern": "horizontal-push",
+    "equipment": [
+      "dumbbell"
+    ],
+    "icon": "barbell-bench",
+    "primaryMuscles": [
+      "mid-chest"
+    ],
+    "secondaryMuscles": [
+      "lower-chest",
+      "front-delts",
+      "triceps"
+    ],
+    "cues": [
+      "Lower to chest level, forearms vertical",
+      "Shoulder blades back and down",
+      "Press up and slightly in"
+    ],
+    "setupNotes": "Kick the dumbbells up with your knees as you lie back.",
+    "alternatives": [
+      "flat-bench-press",
+      "machine-chest-press"
+    ]
+  },
+  {
+    "id": "dips",
+    "name": "Dips",
+    "aliases": [
+      "chest dip",
+      "triceps dip"
+    ],
+    "pattern": "vertical-push",
+    "equipment": [
+      "bodyweight",
+      "machine"
+    ],
+    "variantLabel": "Type",
+    "variants": [
+      {
+        "id": "bodyweight",
+        "name": "Bodyweight"
+      },
+      {
+        "id": "assisted",
+        "name": "Assisted machine"
+      },
+      {
+        "id": "weighted",
+        "name": "Weighted"
+      }
+    ],
+    "icon": "bodyweight",
+    "primaryMuscles": [
+      "lower-chest",
+      "triceps"
+    ],
+    "secondaryMuscles": [
+      "mid-chest",
+      "front-delts"
+    ],
+    "cues": [
+      "Lean forward slightly to work the chest, stay upright for the triceps",
+      "Lower until the upper arms are about level with the floor",
+      "Don't sink into the shoulders"
+    ],
+    "setupNotes": "If the front of the shoulder hurts, go less deep or use assistance.",
+    "alternatives": [
+      "high-low-cable-fly",
+      "tricep-pushdown"
+    ]
+  },
+  {
+    "id": "push-up",
+    "name": "Push-Up",
+    "aliases": [
+      "press up"
+    ],
+    "pattern": "horizontal-push",
+    "equipment": [
+      "bodyweight"
+    ],
+    "icon": "bodyweight",
+    "primaryMuscles": [
+      "mid-chest"
+    ],
+    "secondaryMuscles": [
+      "front-delts",
+      "triceps",
+      "abs"
+    ],
+    "cues": [
+      "Body in one straight line",
+      "Hands slightly wider than the shoulders",
+      "Chest to just above the floor"
+    ],
+    "setupNotes": "Hands on a bench makes it easier; feet on a bench, harder.",
+    "alternatives": [
+      "machine-chest-press",
+      "flat-db-press"
+    ]
+  },
+  {
+    "id": "low-high-cable-fly",
+    "name": "Low-to-High Cable Fly",
+    "aliases": [
+      "incline cable fly"
+    ],
+    "pattern": "isolation",
+    "equipment": [
+      "cable"
+    ],
+    "icon": "cable-stack",
+    "primaryMuscles": [
+      "upper-chest"
+    ],
+    "secondaryMuscles": [
+      "front-delts"
+    ],
+    "cues": [
+      "Sweep up and together, hands finishing at chin height",
+      "Slight bend in the elbows, held constant",
+      "Control the return"
+    ],
+    "setupNotes": "Both pulleys set low. The upward angle shifts the work to the upper chest.",
+    "alternatives": [
+      "incline-db-press",
+      "high-low-cable-fly"
+    ]
+  },
+  {
+    "id": "overhead-press",
+    "name": "Standing Overhead Press",
+    "aliases": [
+      "military press",
+      "OHP"
+    ],
+    "pattern": "vertical-push",
+    "equipment": [
+      "barbell",
+      "dumbbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "barbell",
+        "name": "Barbell"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      }
+    ],
+    "icon": "barbell",
+    "primaryMuscles": [
+      "front-delts"
+    ],
+    "secondaryMuscles": [
+      "side-delts",
+      "triceps",
+      "abs"
+    ],
+    "cues": [
+      "Squeeze the glutes and brace before you press",
+      "Bar close to the face, head through at the top",
+      "Don't lean back to finish the rep"
+    ],
+    "setupNotes": "Start light and add weight in small steps.",
+    "alternatives": [
+      "seated-db-shoulder-press",
+      "machine-shoulder-press"
+    ]
+  },
+  {
+    "id": "pull-up",
+    "name": "Pull-Up",
+    "aliases": [
+      "chin-up",
+      "מתח"
+    ],
+    "pattern": "vertical-pull",
+    "equipment": [
+      "bodyweight"
+    ],
+    "variantLabel": "Type",
+    "variants": [
+      {
+        "id": "overhand",
+        "name": "Overhand"
+      },
+      {
+        "id": "neutral",
+        "name": "Neutral grip"
+      },
+      {
+        "id": "underhand",
+        "name": "Underhand (chin-up)"
+      },
+      {
+        "id": "assisted",
+        "name": "Assisted machine"
+      },
+      {
+        "id": "weighted",
+        "name": "Weighted"
+      }
+    ],
+    "icon": "pullup-bar",
+    "primaryMuscles": [
+      "lats"
+    ],
+    "secondaryMuscles": [
+      "upper-back",
+      "biceps",
+      "forearms"
+    ],
+    "cues": [
+      "Start from a full hang",
+      "Drive the elbows down to your sides",
+      "No swinging"
+    ],
+    "setupNotes": "Too hard for full sets? Use the assisted machine or a band.",
+    "alternatives": [
+      "lat-pulldown"
+    ]
+  },
+  {
+    "id": "one-arm-db-row",
+    "name": "One-Arm Dumbbell Row",
+    "aliases": [
+      "single-arm row"
+    ],
+    "pattern": "horizontal-pull",
+    "equipment": [
+      "dumbbell"
+    ],
+    "icon": "dumbbell",
+    "primaryMuscles": [
+      "lats",
+      "upper-back"
+    ],
+    "secondaryMuscles": [
+      "biceps",
+      "rear-delts"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Pull the elbow back toward the hip",
+      "Flat back, hips square to the floor",
+      "Full stretch at the bottom"
+    ],
+    "setupNotes": "Hand and knee, or just the hand, on a bench for support.",
+    "alternatives": [
+      "chest-supported-row",
+      "seated-cable-row"
+    ]
+  },
+  {
+    "id": "shrug",
+    "name": "Shrug",
+    "aliases": [
+      "dumbbell shrug",
+      "barbell shrug"
+    ],
+    "pattern": "isolation",
+    "equipment": [
+      "dumbbell",
+      "barbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      },
+      {
+        "id": "barbell",
+        "name": "Barbell"
+      },
+      {
+        "id": "machine",
+        "name": "Machine"
+      }
+    ],
+    "icon": "dumbbell",
+    "primaryMuscles": [
+      "traps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "cues": [
+      "Lift the shoulders straight up — don't roll them",
+      "Pause at the top",
+      "Lower slowly"
+    ],
+    "alternatives": [
+      "face-pull"
+    ]
+  },
+  {
+    "id": "hammer-curl",
+    "name": "Hammer Curl",
+    "pattern": "isolation",
+    "equipment": [
+      "dumbbell"
+    ],
+    "icon": "dumbbell",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "cues": [
+      "Palms face each other the whole way",
+      "Elbows pinned to your sides",
+      "No swinging"
+    ],
+    "setupNotes": "The neutral grip brings in more of the forearm and the muscle under the biceps.",
+    "alternatives": [
+      "db-curl",
+      "cable-curl"
+    ]
+  },
+  {
+    "id": "preacher-curl",
+    "name": "Preacher Curl",
+    "pattern": "isolation",
+    "equipment": [
+      "machine",
+      "barbell",
+      "dumbbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "machine",
+        "name": "Machine"
+      },
+      {
+        "id": "ez-bar",
+        "name": "EZ bar"
+      },
+      {
+        "id": "dumbbell",
+        "name": "Dumbbell (one arm)"
+      }
+    ],
+    "icon": "machine",
+    "primaryMuscles": [
+      "biceps"
+    ],
+    "secondaryMuscles": [
+      "forearms"
+    ],
+    "cues": [
+      "Upper arms flat on the pad",
+      "Lower until the arms are almost straight",
+      "Don't bounce out of the bottom"
+    ],
+    "setupNotes": "Armpits close to the top of the pad.",
+    "alternatives": [
+      "cable-curl",
+      "incline-db-curl"
+    ]
+  },
+  {
+    "id": "skull-crusher",
+    "name": "Lying Triceps Extension",
+    "aliases": [
+      "skull crusher",
+      "french press"
+    ],
+    "pattern": "isolation",
+    "equipment": [
+      "barbell",
+      "dumbbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "ez-bar",
+        "name": "EZ bar"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      }
+    ],
+    "icon": "barbell-bench",
+    "primaryMuscles": [
+      "triceps"
+    ],
+    "cues": [
+      "Lower to the forehead or just behind it",
+      "Upper arms still, elbows not flaring",
+      "Straighten the arms fully"
+    ],
+    "setupNotes": "Lowering behind the head gives the triceps a bigger stretch.",
+    "alternatives": [
+      "overhead-rope-extension",
+      "tricep-pushdown"
+    ]
+  },
+  {
+    "id": "leg-press-45",
+    "name": "45° Leg Press",
+    "aliases": [
+      "incline leg press",
+      "sled leg press"
+    ],
+    "pattern": "squat",
+    "equipment": [
+      "machine"
+    ],
+    "icon": "leg-press",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "adductors"
+    ],
+    "cues": [
+      "Go as deep as you can with your hips staying on the pad",
+      "Push through the whole foot",
+      "Stop just short of locking the knees"
+    ],
+    "setupNotes": "Lower on the platform works the quads more; higher, the glutes. Count the weight the same way every time — with or without the sled.",
+    "alternatives": [
+      "seated-horizontal-leg-press",
+      "hack-squat"
+    ]
+  },
+  {
+    "id": "hack-squat",
+    "name": "Hack Squat",
+    "pattern": "squat",
+    "equipment": [
+      "machine"
+    ],
+    "icon": "leg-press",
+    "primaryMuscles": [
+      "quads"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "adductors"
+    ],
+    "cues": [
+      "Back and hips stay on the pad",
+      "Lower as deep as you can control",
+      "Knees track over the toes"
+    ],
+    "setupNotes": "Feet lower on the platform for more quads.",
+    "alternatives": [
+      "seated-horizontal-leg-press",
+      "back-squat",
+      "leg-extension"
+    ]
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Goblet Squat",
+    "pattern": "squat",
+    "equipment": [
+      "dumbbell",
+      "kettlebell"
+    ],
+    "icon": "dumbbell",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "adductors",
+      "abs"
+    ],
+    "cues": [
+      "Hold the weight close to your chest",
+      "Sit down between the knees",
+      "Chest up, heels down"
+    ],
+    "setupNotes": "A good way back into squatting: the weight in front makes it easier to stay upright.",
+    "alternatives": [
+      "back-squat",
+      "seated-horizontal-leg-press"
+    ]
+  },
+  {
+    "id": "walking-lunge",
+    "name": "Walking Lunge",
+    "aliases": [
+      "lunge",
+      "מכרעים"
+    ],
+    "pattern": "lunge",
+    "equipment": [
+      "dumbbell",
+      "bodyweight"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "bodyweight",
+        "name": "Bodyweight"
+      },
+      {
+        "id": "dumbbells",
+        "name": "Dumbbells"
+      }
+    ],
+    "icon": "dumbbell",
+    "primaryMuscles": [
+      "quads",
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "hamstrings",
+      "adductors"
+    ],
+    "unilateral": true,
+    "cues": [
+      "Long enough step that the front heel stays down",
+      "Lower the back knee to just above the floor",
+      "Push through the front foot"
+    ],
+    "alternatives": [
+      "bulgarian-split-squat",
+      "step-up"
+    ]
+  },
+  {
+    "id": "deadlift",
+    "name": "Deadlift",
+    "aliases": [
+      "דדליפט"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "barbell"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "conventional",
+        "name": "Barbell, conventional"
+      },
+      {
+        "id": "sumo",
+        "name": "Barbell, sumo"
+      },
+      {
+        "id": "trap-bar",
+        "name": "Trap bar"
+      }
+    ],
+    "icon": "barbell",
+    "primaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "lower-back",
+      "upper-back",
+      "quads",
+      "forearms"
+    ],
+    "cues": [
+      "Bar over mid-foot, shins close to it",
+      "Brace and take the slack out before you lift",
+      "Push the floor away, bar close to the body",
+      "Lower it with the hips going back first"
+    ],
+    "setupNotes": "Start light and add weight in small steps. Stop the set when your back position changes.",
+    "alternatives": [
+      "romanian-deadlift",
+      "hip-thrust"
+    ]
+  },
+  {
+    "id": "back-extension",
+    "name": "Back Extension",
+    "aliases": [
+      "hyperextension"
+    ],
+    "pattern": "hinge",
+    "equipment": [
+      "bodyweight",
+      "machine"
+    ],
+    "icon": "bodyweight",
+    "primaryMuscles": [
+      "lower-back"
+    ],
+    "secondaryMuscles": [
+      "glutes",
+      "hamstrings"
+    ],
+    "cues": [
+      "Hinge at the hips, lower under control",
+      "Rise until the body is in one straight line",
+      "Don't throw yourself past straight"
+    ],
+    "setupNotes": "Pad just below the hip bones. Start with bodyweight, then hold a plate.",
+    "alternatives": [
+      "good-morning",
+      "romanian-deadlift"
+    ]
+  },
+  {
+    "id": "lying-leg-curl",
+    "name": "Lying Leg Curl",
+    "aliases": [
+      "prone leg curl"
+    ],
+    "pattern": "isolation",
+    "equipment": [
+      "machine"
+    ],
+    "icon": "hamstring-curl",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "cues": [
+      "Hips stay down on the pad",
+      "Curl all the way up",
+      "Lower slowly"
+    ],
+    "setupNotes": "Knees lined up with the machine's pivot, just off the edge of the bench.",
+    "alternatives": [
+      "seated-hamstring-curl",
+      "romanian-deadlift"
+    ]
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Standing Calf Raise",
+    "pattern": "isolation",
+    "equipment": [
+      "machine",
+      "dumbbell",
+      "smith"
+    ],
+    "variantLabel": "Equipment",
+    "variants": [
+      {
+        "id": "machine",
+        "name": "Machine"
+      },
+      {
+        "id": "smith",
+        "name": "Smith machine"
+      },
+      {
+        "id": "dumbbell",
+        "name": "Dumbbell"
+      },
+      {
+        "id": "leg-press",
+        "name": "On the leg press"
+      }
+    ],
+    "icon": "calf-raise",
+    "primaryMuscles": [
+      "calves"
+    ],
+    "cues": [
+      "Full stretch at the bottom",
+      "Pause at the top",
+      "Knees straight but not locked hard"
+    ],
+    "setupNotes": "With the knees straight this trains the larger outer calf muscle more than the seated version.",
+    "alternatives": [
+      "seated-calf-raise"
+    ]
+  },
+  {
+    "id": "deadbug",
+    "name": "Deadbug",
+    "aliases": [
+      "dead bug"
+    ],
+    "pattern": "core",
+    "equipment": [
+      "bodyweight"
+    ],
+    "icon": "bodyweight",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "cues": [
+      "Lower back pressed into the floor the whole time",
+      "Lower the opposite arm and leg slowly",
+      "Breathe out as they go down"
+    ],
+    "setupNotes": "If the lower back lifts, don't reach as far.",
+    "alternatives": [
+      "bear-plank",
+      "plank"
+    ]
+  },
+  {
+    "id": "plank",
+    "name": "Plank",
+    "pattern": "core",
+    "equipment": [
+      "bodyweight"
+    ],
+    "icon": "plank",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "cues": [
+      "Straight line from shoulders to heels",
+      "Squeeze the glutes, ribs down",
+      "Hold and keep breathing"
+    ],
+    "setupNotes": "Elbows under the shoulders.",
+    "alternatives": [
+      "bear-plank",
+      "deadbug"
+    ]
+  },
+  {
+    "id": "cable-crunch",
+    "name": "Cable Crunch",
+    "pattern": "core",
+    "equipment": [
+      "cable"
+    ],
+    "icon": "cable-stack",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques"
+    ],
+    "cues": [
+      "Curl the ribs toward the hips",
+      "Hips stay still — don't sit back",
+      "Slow on the way up"
+    ],
+    "setupNotes": "Kneel facing the stack with the rope beside your head. Start light.",
+    "alternatives": [
+      "hanging-leg-raise",
+      "deadbug"
+    ]
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Hanging Leg Raise",
+    "aliases": [
+      "captain's chair",
+      "knee raise"
+    ],
+    "pattern": "core",
+    "equipment": [
+      "bodyweight"
+    ],
+    "icon": "pullup-bar",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "forearms"
+    ],
+    "cues": [
+      "Curl the hips up, don't just lift the legs",
+      "No swinging",
+      "Lower slowly"
+    ],
+    "setupNotes": "Bend the knees to make it easier, or use the captain's chair.",
+    "alternatives": [
+      "cable-crunch",
+      "plank"
     ]
   }
 ]

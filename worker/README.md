@@ -19,12 +19,9 @@ edge function.
 
 1. Verifies the caller's Supabase session (so it isn't an open, billable proxy).
 2. Rate-limits per user per day (KV).
-3. Fetches the caller's constraint profile **from the app origin** — not from the
-   request body — so a tampered client can't strip the L5-S1 safety rules.
-4. Builds a prompt where the constraints and workout are *data*, the question is
-   the user turn (no raw-input concatenation), and the safety rule overrides any
-   request.
-5. Calls `@cf/openai/gpt-oss-120b` (biggest free instruct model; set `CHAT_MODEL` to change) and returns the answer.
+3. Builds a prompt where the workout is *data* and the question is the user turn
+   (no raw-input concatenation).
+4. Calls `@cf/openai/gpt-oss-120b` (biggest free instruct model; set `CHAT_MODEL` to change) and returns the answer.
 
 ## Deploy — dashboard, no CLI needed
 
@@ -64,8 +61,7 @@ const r = await fetch('https://workout-chat.<subdomain>.workers.dev', {
   method: 'POST',
   headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
   body: JSON.stringify({
-    profileId: db.profile.id,
-    workout: currentSessionOrPrescription,   // the few-KB local object
+    context: currentSessionOrPrescription,   // the few-KB local object
     question: userText
   })
 });

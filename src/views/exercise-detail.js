@@ -28,7 +28,6 @@ export function openExerciseDetail(ex, db) {
         <div class="ex-sub">
           ${(ex.primaryMuscles ?? []).map(muscleName).join(', ')}${ex.unilateral ? ' · per side' : ''}
         </div>
-        ${ex.support ? html`<div class="support-tag">${`support: ${ex.support.replace(/-/g, ' ')}`}</div>` : ''}
       </div>
       <button class="tool-btn" type="button" data-action="close-detail" aria-label="Close">×</button>
     </div>
@@ -36,8 +35,6 @@ export function openExerciseDetail(ex, db) {
     ${safeImagePath(ex.image)
       ? html`<img class="detail-photo" src="${safeImagePath(ex.image)}" alt="${ex.name}" loading="lazy">`
       : ''}
-
-    ${ex.formLimit ? html`<div class="limit" style="margin:10px 0 0">${`⚠ ${ex.formLimit}`}</div>` : ''}
 
     ${ex.cues?.length ? html`
       <div class="section-label" style="margin-top:14px">Cues</div>
@@ -52,6 +49,10 @@ export function openExerciseDetail(ex, db) {
       <div class="row" style="margin-top:6px">
         ${ex.secondaryMuscles.map(id => html`<span class="badge">${muscleName(id)}</span>`)}
       </div>` : ''}
+
+    ${ex.variants?.length ? html`
+      <div class="section-label" style="margin-top:14px">${ex.variantLabel}</div>
+      <div class="note" style="padding:4px 0 0">${ex.variants.map(v => v.name).join(' · ')}</div>` : ''}
 
     ${ex.demoUrl
       ? html`<div style="margin-top:14px">

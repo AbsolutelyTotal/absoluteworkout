@@ -1,7 +1,6 @@
 // Plan editor — create, fork, or edit a user plan. Mounts into the view root;
 // Save writes via store.savePlan and calls done(), Cancel discards and calls
-// done(). Exercises are added only through the shared picker, whose list is the
-// constraint-permitted library, so a plan can never contain an unsafe movement.
+// done().
 //
 // Editing model: the working copy is a flat plan (each day = one ordered list of
 // exercises, stored under a single unnamed block). Text/number inputs update the
@@ -39,14 +38,6 @@ export const isEditing = () => plan !== null;
 /** Re-mount the edit in progress into a (new) root, e.g. after a tab change. */
 export function resumeEditor(rootEl) { root = rootEl; renderEditor(); }
 
-/** The library changed underneath the edit. Swapped without a repaint, so typing
- *  isn't interrupted, and the picker only ever offers what's permitted now. */
-export function setEditorDb(database) {
-  if (!plan) return;
-  db = database;
-  plan.profileId = db.profile?.id;
-}
-
 function build(source, mode) {
   if (source && mode === 'edit') return normalize(source, source.id);
   if (source) {
@@ -56,7 +47,7 @@ function build(source, mode) {
   }
   const dayId = uid();
   return {
-    id: uid(12), profileId: db.profile?.id, name: 'New plan',
+    id: uid(12), name: 'New plan',
     days: [{ id: dayId, name: 'Day 1', items: [] }]
   };
 }
@@ -68,7 +59,7 @@ function build(source, mode) {
 function normalize(s, id) {
   return {
     ...structuredClone(s),
-    id, profileId: db.profile?.id, name: s.name ?? 'Plan',
+    id, name: s.name ?? 'Plan',
     days: (s.days ?? []).map(({ blocks, ...d }) => ({
       ...structuredClone(d),
       id: d.id || uid(), name: d.name ?? 'Day',
@@ -98,7 +89,6 @@ function renderEditor() {
       <div class="card">
         <div class="section-label">Plan name</div>
         <input class="field" data-role="name" value="${plan.name}" maxlength="60" style="margin-top:8px">
-        <div class="support-tag" style="margin-top:6px">${`constraints: ${db.profile?.name ?? '—'}`}</div>
       </div>
 
       <div class="card">

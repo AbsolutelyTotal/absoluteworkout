@@ -93,51 +93,16 @@ export function status() {
   return { available: available(), syncing, lastSync, lastError };
 }
 
-let userProfileId = null;   // authoritative constraint profile, once fetched
-export function cachedProfileId() { return userProfileId; }
-
-/** Set the user's constraint profile (their own choice). Upserts the row with a
- *  fresh updated_at (LWW) and mirrors it locally. Adding restriction is always
- *  the safe direction; only the user can loosen their own. */
-export async function setProfile(profileId) {
-  if (!client) throw new Error('Sync is unavailable.');
-  const u = await liveUser();
-  if (!u) throw new Error('Sign in to change this.');
-  const { error } = await client.from('profiles')
-    .upsert({ user_id: u.id, profile_id: profileId, updated_at: new Date().toISOString() },
-            { onConflict: 'user_id' });
-  if (error) throw new Error(error.message);
-  userProfileId = profileId;
-  store.updateSettings({ profileId });
-}
-
-/** Fetch (or create) the signed-in user's constraint profile row and mirror it
- *  into local settings for offline boot. Returns the profile_id, or null if it
- *  couldn't be determined (caller stays on the fail-closed restrictive default).
- *  New users get 'unrestricted'; existing users were backfilled to l5s1 in the
- *  0003 migration, so this NEVER downgrades a restricted user. */
-export async function loadUserProfile() {
+/** Whether this account's starter plans were already seeded, or null if that
+ *  couldn't be determined. */
+export async function startersSeeded() {
   if (!client) return null;
   const u = await liveUser();
   if (!u) return null;
-  try {
-    const { data, error } = await client.from('profiles')
-      .select('profile_id, starters_seeded').eq('user_id', u.id).maybeSingle();
-    if (error) throw new Error(error.message);
-    let pid = data?.profile_id;
-    if (!pid) {                                   // genuinely new user → create the row
-      pid = 'unrestricted';
-      const { error: insErr } = await client.from('profiles')
-        .insert({ user_id: u.id, profile_id: pid, updated_at: new Date().toISOString() });
-      if (insErr) throw new Error(insErr.message);
-    }
-    userProfileId = pid;
-    store.updateSettings({ profileId: pid });     // mirror for offline/next boot
-    return { profileId: pid, seeded: !!data?.starters_seeded };
-  } catch (err) {
-    console.warn('Profile load skipped:', err.message);
-    return null;
-  }
+  const { data, error } = await client.from('profiles')
+    .select('starters_seeded').eq('user_id', u.id).maybeSingle();
+  if (error) { console.warn('Profile load skipped:', error.message); return null; }
+  return !!data?.starters_seeded;
 }
 
 /** Record that this account's starter plans have been seeded (monotonic). */

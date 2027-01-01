@@ -186,7 +186,7 @@
   {
     "id": "adductors",
     "name": "Adductors",
-    "group": "quads",
+    "group": "adductors",
     "region": "lower",
     "weeklySetTarget": [
       4,

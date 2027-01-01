@@ -16,7 +16,7 @@
 // offline after a single visit fails to load the data files. Runtime caching
 // then keeps everything else (images, etc.) fresh on top of the precache.
 
-const CACHE = 'aw-runtime-v4';
+const CACHE = 'aw-runtime-v5';
 const NET_TIMEOUT = 4000;
 
 // Everything boot() needs to render offline: shell, fonts, vendored lib, every
@@ -33,15 +33,14 @@ const PRECACHE = [
   'src/views/plan.js', 'src/views/log.js', 'src/views/history.js',
   'src/views/library.js', 'src/views/picker.js', 'src/views/exercise-detail.js',
   'src/views/plan-editor.js', 'src/views/chat-bubble.js',
-  'data/muscles.json', 'data/exercises.json', 'data/splits.json',
-  'data/profiles.json', 'data/exercises-extended.json'
+  'data/muscles.json', 'data/exercises.json', 'data/splits.json'
 ];
 
 // Data files whose `image` fields point at the exercise/muscle photos. We read
 // these (already cached above) and precache every image they name — so the ~6MB
 // of pictures are available offline, and adding an exercise's photo needs no
 // edit here (the list is derived from the JSON, not hardcoded).
-const IMAGE_DATA = ['data/exercises.json', 'data/exercises-extended.json', 'data/muscles.json'];
+const IMAGE_DATA = ['data/exercises.json', 'data/muscles.json'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();   // take over promptly; network-first makes this safe

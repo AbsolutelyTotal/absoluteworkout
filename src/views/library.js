@@ -202,11 +202,8 @@ function exerciseDetail(db, ex) {
           ${`${ex.pattern} · ${(ex.equipment ?? []).join(' / ')}`}${ex.unilateral ? ' · unilateral' : ''}
         </div>
         ${ex.aliases?.length ? html`<div class="ex-sub">${`also: ${ex.aliases.join(', ')}`}</div>` : ''}
-        ${ex.support ? html`<div class="support-tag">${`support: ${ex.support.replace(/-/g, ' ')}`}</div>` : ''}
       </div>
     </div>
-
-    ${ex.formLimit ? html`<div class="limit" style="margin:10px 0 0">${`⚠ ${ex.formLimit}`}</div>` : ''}
 
     <div class="section-label" style="margin-top:16px">Primary</div>
     <div class="row" style="margin-top:6px">
@@ -224,6 +221,10 @@ function exerciseDetail(db, ex) {
       <ul class="cues" style="padding:6px 0 0 20px">${ex.cues.map(c => html`<li>${c}</li>`)}</ul>` : ''}
 
     ${ex.setupNotes ? html`<div class="note" style="padding:10px 0 0">${ex.setupNotes}</div>` : ''}
+
+    ${ex.variants?.length ? html`
+      <div class="section-label" style="margin-top:14px">${ex.variantLabel}</div>
+      <div class="note" style="padding:4px 0 0">${ex.variants.map(v => v.name).join(' · ')}</div>` : ''}
 
     ${ex.demoUrl ? html`<div style="padding:10px 0 0">
       <a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>
