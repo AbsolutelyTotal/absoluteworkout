@@ -1,9 +1,5 @@
 // Shared exercise picker. Used for both "swap this exercise" and "add an
 // exercise", because they're the same question with a different starting filter.
-//
-// Safety note: the candidate list is always drawn from db.exercises, which only
-// contains movements permitted under data/constraints.json. That's what makes
-// mid-session improvisation safe — there is nothing contraindicated to pick.
 
 import { html, mount } from '../ui.js';
 import { equipmentIcon } from '../icons/equipment.js';
@@ -33,7 +29,7 @@ export function openPicker({ db, title, group = 'all', exclude = [], onPick }) {
 }
 
 function groupsOf(db) {
-  // Only groups that actually have a permitted exercise behind them.
+  // Only groups that actually have an exercise behind them.
   const set = new Set();
   for (const ex of db.exercises) {
     for (const id of ex.primaryMuscles ?? []) {
@@ -83,14 +79,13 @@ function renderBody(caret = null) {
               <span class="pi-name">${ex.name}</span>
               <span class="pi-meta">
                 ${(ex.primaryMuscles ?? []).map(id => db.muscleById[id]?.name ?? id).join(', ')}
-                ${ex.support ? ` · ${ex.support.replace(/-/g, ' ')}` : ''}
               </span>
             </span>
           </button>`)}
         </div>`
       : html`<div class="empty" style="padding:24px">
           Nothing matches.
-          <div class="hint">Every option here is permitted under your constraints — if a movement is missing, it was excluded on purpose.</div>
+          <div class="hint">Try another muscle group or a shorter search.</div>
         </div>`}
   `);
 

@@ -114,7 +114,7 @@ async function onSubmit(e) {
   render(); focusInput();
 
   try {
-    const answer = await askChat({ question: q, context, profileId: db.profile?.id, history, signal: sig });
+    const answer = await askChat({ question: q, context, history, signal: sig });
     if (sig.aborted) return;
     pending = false;
     turns.push({ role: 'assistant', content: answer || 'No answer came back.' });

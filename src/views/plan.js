@@ -35,7 +35,6 @@ export function render(root, db, handlers) {
   const suggested = suggestNextDay(split, store.getSessions());
   const dayId = selectedDayId && dayOf(split, selectedDayId) ? selectedDayId : suggested;
   const day = dayOf(split, dayId);
-  const profile = db.profile;   // the user's profile drives constraints, not the split
 
   const totalSets = plannedSetCount(split);
 
@@ -54,9 +53,6 @@ export function render(root, db, handlers) {
         <div class="ex-sub" style="margin-top:6px">
           ${`${split.cycle.length}-day rotation · ${totalSets} planned sets/week`}
         </div>
-        ${profile ? html`<div class="support-tag" style="margin-top:4px">
-          ${`constraints: ${profile.name}`}
-        </div>` : ''}
         <div class="row plan-actions" style="margin-top:12px">
           <button class="btn sm" type="button" data-action="plan-new">＋ New plan</button>
           <button class="btn sm" type="button" data-action="plan-duplicate">Duplicate</button>
@@ -89,8 +85,6 @@ export function render(root, db, handlers) {
   root.querySelector('[data-role="split-picker"]')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.chip');
     if (!btn) return;
-    // Every selectable split is under the user's own profile now, so picking one
-    // never changes the library — just re-render.
     store.updateSettings({ activeSplitId: btn.dataset.value });
     selectedDayId = null;
     render(root, db, handlers);
@@ -134,9 +128,6 @@ function dayCard(db, split, day) {
   const items = prescriptionsOf(day);
   const sets = items.reduce((a, p) => a + p.sets, 0);
   const active = store.activeSession();
-  // A plan authored under a looser profile can prescribe a movement that's no
-  // longer in the loaded (permitted) library. Block the start so a banned
-  // exercise can't be copied into a logged session.
   const outside = outsideLibrary(db, items).length;
 
   return html`
@@ -153,7 +144,7 @@ function dayCard(db, split, day) {
       <div class="row" style="margin-top:10px">
         ${(day.focus ?? []).map(g => html`<span class="badge">${g}</span>`)}
       </div>
-      ${outside ? html`<div class="limit" style="margin-top:10px">${`⚠ ${outside} exercise${outside === 1 ? '' : 's'} here ${outside === 1 ? 'is' : 'are'} outside your current restrictions — edit the plan to start.`}</div>` : ''}
+      ${outside ? html`<div class="limit" style="margin-top:10px">${`⚠ ${outside} exercise${outside === 1 ? '' : 's'} here ${outside === 1 ? "isn't" : "aren't"} in the library — edit the plan to start.`}</div>` : ''}
       ${day.notes ? html`<div class="note">${day.notes}</div>` : ''}
     </div>
 
@@ -188,7 +179,6 @@ function exerciseRow(db, p) {
       <div class="ex-titles">
         <div class="ex-name">${ex.name}</div>
         <div class="ex-sub">${muscles}${ex.unilateral ? ' · per side' : ''}</div>
-        ${ex.support ? html`<div class="support-tag">${`support: ${ex.support.replace(/-/g, ' ')}`}</div>` : ''}
         ${superset ? html`<div class="ex-sub">${`superset with ${superset}`}</div>` : ''}
         ${ex.demoUrl
           ? html`<a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>`
@@ -199,7 +189,6 @@ function exerciseRow(db, p) {
         <div class="rest">${fmt.rest(p.restSeconds)}</div>
       </div>
     </div>
-    ${ex.formLimit ? html`<div class="limit">${`⚠ ${ex.formLimit}`}</div>` : ''}
     ${ex.cues?.length ? html`<ul class="cues">${ex.cues.map(c => html`<li>${c}</li>`)}</ul>` : ''}
     ${ex.setupNotes ? html`<div class="note">${ex.setupNotes}</div>` : ''}
     ${p.notes ? html`<div class="note">${p.notes}</div>` : ''}

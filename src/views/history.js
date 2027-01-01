@@ -4,7 +4,7 @@
 import { html, mount, tile, fmt, volumeRow, trendChart } from '../ui.js';
 import {
   activeSplit, plannedSetCount, actualSets, plannedWeeklySets, groupByWeek, weekKey, addDays, tonnage,
-  personalRecords, weekStreak
+  personalRecords, weekStreak, exerciseLabel
 } from '../data.js';
 import * as store from '../store.js';
 
@@ -81,7 +81,7 @@ function weekDetail(db, thisWeek, settings, thisWeekKey) {
         <table class="data">
           <tbody>
             ${s.entries.map(en => html`<tr>
-              <td class="name">${db.exerciseById[en.exerciseId]?.name ?? en.exerciseId}</td>
+              <td class="name">${exerciseLabel(db, en.exerciseId, en.variant)}</td>
               <td>${en.sets.map(x => `${x.weight ?? '—'}${settings.unit}x${x.reps ?? '—'}`).join('  ')}</td>
             </tr>`)}
           </tbody>
@@ -187,8 +187,8 @@ function fillWeeks(from, to) {
 
 function prCard(db, sessions, settings) {
   const prs = personalRecords(sessions);
-  const rows = Object.entries(prs)
-    .map(([id, r]) => ({ name: db.exerciseById[id]?.name ?? id, ...r }))
+  const rows = Object.values(prs)
+    .map(r => ({ name: exerciseLabel(db, r.exerciseId, r.variant), ...r }))
     .sort((a, b) => b.e1rm - a.e1rm)
     .slice(0, 12);
 

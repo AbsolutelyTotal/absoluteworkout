@@ -11,8 +11,7 @@ few workout splits, tracks sets during a session, and shows how the week's
 volume landed. That's it.
 
 Personal project — not a product, not affiliated with anyone, and **not medical
-advice**. It's built around individual training constraints; anyone using it
-should check their own plan against whoever advises them.
+advice**. Anyone using it should check their own plan against whoever advises them.
 
 ## Run locally
 

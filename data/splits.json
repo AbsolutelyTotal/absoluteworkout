@@ -1,7 +1,6 @@
 [
   {
     "id": "core-3",
-    "profileId": "l5s1",
     "name": "3-Day Core Split",
     "daysPerWeek": 3,
     "description": "Default rotation. Push, pull, legs — each with its own core modality.",
@@ -175,7 +174,7 @@
           "glutes",
           "core"
         ],
-        "notes": "Two isolations first, then the compound. Leg press stops at 90° knee flexion — no exceptions.",
+        "notes": "Two isolations first, then the compound.",
         "blocks": [
           {
             "name": "Isolation",
@@ -204,16 +203,14 @@
                 "sets": 3,
                 "reps": "8-10",
                 "tempo": "3:1:2:1",
-                "restSeconds": 150,
-                "notes": "Max 90° knee flexion. Going deeper rounds the lumbar spine."
+                "restSeconds": 150
               },
               {
                 "exerciseId": "single-leg-glute-bridge",
                 "sets": 3,
                 "reps": "10-12 per side",
                 "tempo": "3:1:2:1",
-                "restSeconds": 75,
-                "notes": "Replaces the RDL — hip extension without spinal shear."
+                "restSeconds": 75
               }
             ]
           },
@@ -260,7 +257,6 @@
   },
   {
     "id": "core-4",
-    "profileId": "l5s1",
     "name": "4-Day Split",
     "daysPerWeek": 4,
     "description": "The 3-day rotation plus an upper-body session, so chest, back and delts get hit twice a week.",
@@ -431,7 +427,6 @@
           "glutes",
           "core"
         ],
-        "notes": "Leg press stops at 90° knee flexion — no exceptions.",
         "blocks": [
           {
             "name": "Isolation",
@@ -460,8 +455,7 @@
                 "sets": 3,
                 "reps": "8-10",
                 "tempo": "3:1:2:1",
-                "restSeconds": 150,
-                "notes": "Max 90° knee flexion."
+                "restSeconds": 150
               },
               {
                 "exerciseId": "single-leg-glute-bridge",
@@ -608,7 +602,6 @@
   },
   {
     "id": "noa-4",
-    "profileId": "unrestricted",
     "name": "Noa's 4-Day",
     "daysPerWeek": 4,
     "description": "Upper / Lower 4-split, as Noa sent it (Sun / Tue / Thu / Sat).",

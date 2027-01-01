@@ -8,6 +8,15 @@
 import { html, mount, prescriptionLine, safeImagePath } from '../ui.js';
 import { daysTraining } from '../data.js';
 
+/** Variants with a demo of their own, grouped by video: [url, [names]]. */
+function variantDemos(ex) {
+  const byUrl = new Map();
+  for (const v of ex.variants ?? []) {
+    if (v.demoUrl) byUrl.set(v.demoUrl, [...(byUrl.get(v.demoUrl) ?? []), v.name]);
+  }
+  return [...byUrl];
+}
+
 export function initExerciseDetail() {
   const d = document.getElementById('exercise-dialog');
   d.addEventListener('click', (e) => {
@@ -28,7 +37,6 @@ export function openExerciseDetail(ex, db) {
         <div class="ex-sub">
           ${(ex.primaryMuscles ?? []).map(muscleName).join(', ')}${ex.unilateral ? ' · per side' : ''}
         </div>
-        ${ex.support ? html`<div class="support-tag">${`support: ${ex.support.replace(/-/g, ' ')}`}</div>` : ''}
       </div>
       <button class="tool-btn" type="button" data-action="close-detail" aria-label="Close">×</button>
     </div>
@@ -36,8 +44,6 @@ export function openExerciseDetail(ex, db) {
     ${safeImagePath(ex.image)
       ? html`<img class="detail-photo" src="${safeImagePath(ex.image)}" alt="${ex.name}" loading="lazy">`
       : ''}
-
-    ${ex.formLimit ? html`<div class="limit" style="margin:10px 0 0">${`⚠ ${ex.formLimit}`}</div>` : ''}
 
     ${ex.cues?.length ? html`
       <div class="section-label" style="margin-top:14px">Cues</div>
@@ -53,11 +59,18 @@ export function openExerciseDetail(ex, db) {
         ${ex.secondaryMuscles.map(id => html`<span class="badge">${muscleName(id)}</span>`)}
       </div>` : ''}
 
+    ${ex.variants?.length ? html`
+      <div class="section-label" style="margin-top:14px">${ex.variantLabel}</div>
+      <div class="note" style="padding:4px 0 0">${ex.variants.map(v => v.name).join(' · ')}</div>` : ''}
+
     ${ex.demoUrl
       ? html`<div style="margin-top:14px">
           <a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>
         </div>`
       : ''}
+    ${variantDemos(ex).map(([url, names]) => html`<div style="margin-top:8px">
+      <a class="demo-link" href="${url}" target="_blank" rel="noopener">▶ form demo: ${names.join(', ')}</a>
+    </div>`)}
 
     ${days.length ? html`
       <div class="section-label" style="margin-top:14px">Programmed on</div>

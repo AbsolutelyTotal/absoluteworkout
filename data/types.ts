@@ -2,45 +2,14 @@
 //
 // Reference documentation, not compiled. The JSON files are the source of truth.
 //
-// Five files, each a flat array:
-//   profiles.json            — constraint profiles. Each split belongs to one.
+// Three files, each a flat array:
 //   muscles.json             — anatomy. Stable; you shouldn't need to touch it.
-//   exercises.json           — the constraint-safe library. Always loaded.
-//   exercises-extended.json  — movements only unrestricted profiles may use.
+//   exercises.json           — the exercise library.
 //   splits.json              — the programs. Prescriptions reference exercises by id.
 //
 // Rule: exercises.json describes *what a movement is*; splits.json describes
 // *how you're training it right now*. Sets/reps/rest never live on an Exercise —
 // the same bench press is 5x5 on one split and 3x12 on another.
-
-// ---------------------------------------------------------------------------
-// profiles.json
-// ---------------------------------------------------------------------------
-//
-// A constraint profile. Each Split belongs to exactly one, via Split.profileId.
-//
-// SAFETY MODEL — read before changing this. Restriction works by *loading*, not
-// by filtering: `data/exercises-extended.json` (squats, deadlifts, RDLs,
-// standing presses, bent-over rows, crunches, carries) is fetched ONLY when the
-// active profile sets allowExtendedLibrary: true. For a restricted profile those
-// exercises never enter memory, so the picker, `alternatives` and the swap flow
-// are safe without knowing profiles exist.
-//
-// The tempting alternative — one library, each exercise tagged, filtered at
-// render time — inverts the guarantee. Safety would then depend on every call
-// site filtering correctly, and one missed site offers a banned movement. Here a
-// bug can only ever hide an exercise, never surface a contraindicated one.
-//
-// A Split with no profileId, or an unknown one, resolves to the most restrictive
-// profile. Fail closed.
-
-export interface Profile {
-  id: string;                    // slug, e.g. "l5s1"
-  name: string;                  // shown in the Plan view: "constraints: <name>"
-  summary?: string;              // one line
-  constraintsRef?: string;       // path to the full rule document
-  allowExtendedLibrary: boolean; // true only for profiles with no exclusions
-}
 
 // ---------------------------------------------------------------------------
 // muscles.json
@@ -56,6 +25,7 @@ export type MuscleGroup =
   | "quads"
   | "hamstrings"
   | "glutes"
+  | "adductors"
   | "calves"
   | "core"
   | "forearms";
@@ -78,7 +48,7 @@ export interface Muscle {
    * conveys nothing. Don't swap literature values back in without also changing
    * the program.
    *
-   * `null` means deliberately untrained (see `lower-back`) and renders without a
+   * `null` means no target (see `lower-back`) and renders without a
    * verdict. `undefined` falls back to Settings.defaultSetTarget.
    *
    * NOTE: the History view does NOT use this. It compares the week against what
@@ -113,23 +83,6 @@ export type Equipment =
   | "kettlebell"
   | "band";
 
-/** How the spine is supported during the movement. Central to this plan: the
- *  L5-S1 constraints in constraints.json require a pad or backrest for all
- *  upper-body pressing and pulling. */
-export type Support =
-  | "chest-supported"
-  | "high-back-seat"
-  | "incline-bench"
-  | "supine-bench"
-  | "supine-floor"
-  | "seated-thigh-pad"
-  | "seated-upright"
-  | "half-kneeling"
-  | "side-lying"
-  | "quadruped"
-  | "standing-braced"
-  | "hanging";
-
 export interface Exercise {
   id: string;                   // slug, e.g. "incline-db-press"
   name: string;                 // display, e.g. "Incline Dumbbell Press"
@@ -153,12 +106,15 @@ export interface Exercise {
    *  so no third-party script or tracker loads on the page. */
   demoUrl?: string;
 
-  support?: Support;
+  /** Bars, grips or equipment the same exercise can be done with. Chosen per
+   *  session in the Log; "last time" and best sets are kept per variant. Ids are
+   *  stored in the log, so renaming one orphans its history. */
+  variantLabel?: string;        // e.g. "Bar"
+  variants?: { id: string; name: string; demoUrl?: string }[];  // demoUrl overrides the one above
 
-  /** Hard execution limit shown as a warning pill in the UI, e.g.
-   *  "Max 90° knee flexion" on the leg press. Use only for real safety stops,
-   *  not general form advice — that belongs in `cues`. */
-  formLimit?: string;
+  /** Merged into another exercise's variants (MERGED in src/data.js). Still
+   *  loads for plans and logs that name it, but can't be picked. */
+  retired?: true;
 
   /** Muscle ids. Primary counts 1.0 toward weekly set volume, secondary 0.5 —
    *  the standard hypertrophy accounting. Every id must exist in muscles.json. */
@@ -181,10 +137,6 @@ export interface Exercise {
 export interface Split {
   id: string;                   // slug, e.g. "core-3"
   name: string;                 // display, e.g. "3-Day Core Split"
-
-  /** Which Profile's constraints this split runs under. Absent or unknown =>
-   *  the most restrictive profile. See the safety note above profiles.json. */
-  profileId?: string;
 
   daysPerWeek: number;          // 3 or 4 today; the schema doesn't care
   description?: string;         // one line, shown under the split picker
@@ -270,6 +222,7 @@ export interface LoggedSession {
   dayId: string;
   startedAt: string;            // ISO 8601
   completedAt?: string;         // absent while in progress
+  touchedAt?: string;           // last set edit; only while in progress
   entries: LoggedEntry[];
   bodyweight?: number;
   notes?: string;
@@ -277,6 +230,7 @@ export interface LoggedSession {
 
 export interface LoggedEntry {
   exerciseId: string;
+  variant?: string;             // Exercise.variants id, when one was chosen
   /** Set when this exercise stood in for the prescribed one, so history still
    *  attributes the volume correctly. */
   substitutedFor?: string;

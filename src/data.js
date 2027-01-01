@@ -1,61 +1,31 @@
 // Loads the JSON files, indexes them, and derives the cross-references the
 // views need. All read-only — nothing here touches stored state.
 
-/**
- * Loads the data set for one constraint profile.
- *
- * Safety design: this filters by *loading*, not by filtering. The extended
- * library — squats, deadlifts, RDLs, standing presses, anything a restricted
- * profile bans — is only fetched when the profile explicitly allows it. So for
- * the l5s1 profile those exercises never enter memory at all, and every
- * downstream consumer (picker, alternatives, swap, Library) is safe without
- * knowing profiles exist.
- *
- * A tagged single library filtered at render time would be the obvious
- * alternative, but it inverts the guarantee: safety would depend on the filter
- * being correct everywhere, and one missed call site offers you an RDL. This
- * way the worst case of a bug is a missing exercise, not a contraindicated one.
- */
-export async function loadData(profileId) {
-  const noCache = { cache: 'no-store' };
-  const get = (path) => fetch(path, noCache).then(r => {
+/** Exercises folded into another one's variants. The old id stays loadable, for
+ *  plans and logs that name it, but its history counts as the variant. */
+const MERGED = { 'neutral-grip-pulldown': { exerciseId: 'lat-pulldown', variant: 'neutral-close' } };
+export const canonical = (exerciseId, variant) =>
+  (Object.hasOwn(MERGED, exerciseId) ? MERGED[exerciseId] : { exerciseId, variant });
+
+export async function loadData() {
+  const get = (path) => fetch(path, { cache: 'no-store' }).then(r => {
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return r.json();
   });
 
-  const [muscles, baseExercises, splits, profiles] = await Promise.all([
+  const [muscles, all, splits] = await Promise.all([
     get('data/muscles.json'),
     get('data/exercises.json'),
-    get('data/splits.json'),
-    get('data/profiles.json')
+    get('data/splits.json')
   ]);
-
-  const profileById = Object.fromEntries(profiles.map(p => [p.id, p]));
-  const requested = profileId || splits[0]?.profileId;   // || so an empty string also falls through
-  // Fail closed: an unknown/empty profile resolves to the most restrictive one
-  // explicitly (a profile that does NOT allow the extended library), not just
-  // profiles[0] — which is safe only by file order.
-  const profile = profileById[requested]
-    ?? profiles.find(p => p.allowExtendedLibrary !== true)
-    ?? profiles[0] ?? null;
-
-  // Absent or unknown profile => most restrictive. Never open by default.
-  let exercises = baseExercises;
-  if (profile?.allowExtendedLibrary === true) {
-    const extended = await get('data/exercises-extended.json').catch(() => []);
-    const seen = new Set(baseExercises.map(e => e.id));
-    exercises = [...baseExercises, ...extended.filter(e => !seen.has(e.id))];
-  }
+  const exercises = all.filter(e => !e.retired);   // what can be picked
 
   const db = {
     muscles,
     exercises,
     splits,
-    profiles,
-    profile,
-    profileById,
     muscleById: Object.fromEntries(muscles.map(m => [m.id, m])),
-    exerciseById: Object.fromEntries(exercises.map(e => [e.id, e])),
+    exerciseById: Object.fromEntries(all.map(e => [e.id, e])),
     splitById: Object.fromEntries(splits.map(s => [s.id, s])),
     // The read-only JSON splits, kept aside so withUserPlans can rebuild
     // db.splits idempotently (re-applying a smaller list drops deleted plans).
@@ -66,33 +36,40 @@ export async function loadData(profileId) {
   return db;
 }
 
-/** The profile a split runs under, defaulting to the most restrictive. */
-export function profileOfSplit(db, split) {
-  return db.profileById[split?.profileId] ?? db.profiles?.[0] ?? null;
-}
-
-/** Prescriptions whose exercise isn't in the loaded (permitted) library. A plan
- *  authored under a looser profile can prescribe a now-banned movement; this is
- *  the gate that stops it being copied into a logged session. */
+/** Prescriptions naming an exercise the library doesn't have (a typo, or a plan
+ *  from a newer version). They can't be logged, so a session can't start. */
 export function outsideLibrary(db, prescriptions) {
   return (prescriptions ?? []).filter(p => !db.exerciseById[p.exerciseId]);
 }
 
-/** The starter plans to seed for the user's profile — the built-in templates
- *  under their profile, as editable plan objects. Deterministic `starter-<id>`
+/** The built-in templates as editable plan objects. Deterministic `starter-<id>`
  *  ids (NOT random) so a multi-device/offline double-seed collides and LWW
  *  converges to one; the `starter-` prefix avoids colliding with a built-in id. */
 export function starterPlansFor(db) {
-  // Match by CAPABILITY (does the profile allow the extended library?), not by
-  // exact id, so aliases like 'noa' still seed the unrestricted templates and a
-  // restricted profile never seeds a template with extended-only exercises.
-  const allow = db.profile?.allowExtendedLibrary === true;
-  return (db.builtinSplits ?? [])
-    .filter(s => (db.profileById[s.profileId]?.allowExtendedLibrary === true) === allow)
-    .map(t => ({
-      id: `starter-${t.id}`, profileId: db.profile.id, name: t.name,
-      daysPerWeek: t.daysPerWeek, cycle: t.cycle, days: t.days
-    }));
+  return (db.builtinSplits ?? []).map(t => ({
+    id: `starter-${t.id}`, name: t.name,
+    daysPerWeek: t.daysPerWeek, cycle: t.cycle, days: t.days
+  }));
+}
+
+// Notes the starter plans used to ship with that stated limits no longer wanted.
+// Swapped out as plans are read, so copies the user has edited are covered too
+// without rewriting (and re-timestamping) what's stored.
+const RETIRED_NOTES = new Map([
+  ['Two isolations first, then the compound. Leg press stops at 90° knee flexion — no exceptions.', 'Two isolations first, then the compound.'],
+  ['Leg press stops at 90° knee flexion — no exceptions.', ''],
+  ['Max 90° knee flexion. Going deeper rounds the lumbar spine.', ''],
+  ['Max 90° knee flexion.', ''],
+  ['Replaces the RDL — hip extension without spinal shear.', '']
+]);
+function withoutRetiredNotes(plan) {
+  const fix = (o) => (RETIRED_NOTES.has(o.notes) ? { ...o, notes: RETIRED_NOTES.get(o.notes) || undefined } : o);
+  return {
+    ...plan,
+    days: plan.days.map(d => ({
+      ...fix(d), blocks: d.blocks.map(b => ({ ...b, items: b.items.map(fix) }))
+    }))
+  };
 }
 
 /** Fold user-created plans into db.splits so they render exactly like built-ins.
@@ -105,15 +82,15 @@ export function withUserPlans(db, plans) {
   const base = db.builtinSplits ?? db.splits;
   const byId = new Map(base.map(s => [s.id, s]));
   const builtin = new Set(base.map(s => s.id));
+  plans = (plans ?? []).map(withoutRetiredNotes);
   // A user/synced plan must never shadow a built-in split (a crafted row with
   // id "core-3" would otherwise replace it in the picker).
-  for (const p of (plans ?? [])) if (!builtin.has(p.id)) byId.set(p.id, p);
-  db.ownSplits = (plans ?? []).filter(p => !builtin.has(p.id));
+  for (const p of plans) if (!builtin.has(p.id)) byId.set(p.id, p);
+  db.ownSplits = plans.filter(p => !builtin.has(p.id));
   db.splits = [...byId.values()];
   db.splitById = Object.fromEntries(db.splits.map(s => [s.id, s]));
   return db;
 }
-
 
 /** Dangling ids are the failure mode of hand-curated cross-referenced JSON.
  *  Surfaced in the UI rather than thrown, so a typo doesn't blank the app. */
@@ -133,19 +110,10 @@ function validate(db) {
   const norm = (t) => (t ?? '').toLowerCase().split(/\s+/).join(' ').replace(/\.$/, '');
 
   for (const split of db.splits) {
-    if (split.profileId && !db.profileById?.[split.profileId]) {
-      issues.push(`split "${split.id}" → unknown profileId "${split.profileId}"`);
-    }
     const dayIds = new Set(split.days.map(d => d.id));
     for (const id of split.cycle) {
       if (!dayIds.has(id)) issues.push(`split "${split.id}" cycle → unknown day "${id}"`);
     }
-    // A split under a DIFFERENT profile references exercises that are
-    // deliberately not loaded right now (see the safety note in profiles.json),
-    // so its prescriptions can't be checked from here. Structural checks above
-    // still apply; the exercise refs get validated whenever that profile loads.
-    const splitProfile = split.profileId ?? db.profiles?.[0]?.id;
-    if (db.profile && splitProfile !== db.profile.id) continue;
     for (const day of split.days) {
       for (const p of prescriptionsOf(day)) {
         if (!db.exerciseById[p.exerciseId]) {
@@ -246,6 +214,17 @@ function addSetsToMuscles(db, totals, exerciseId, sets) {
   }
 }
 
+/** "Lat Pulldown (Wide bar)" */
+export function exerciseLabel(db, exerciseId, variantId) {
+  const ex = db.exerciseById[exerciseId];
+  const variant = ex?.variants?.find(v => v.id === variantId)?.name ?? variantId;
+  return `${ex?.name ?? exerciseId}${variant ? ` (${variant})` : ''}`;
+}
+
+/** The form demo for the chosen variant, or the exercise's own. */
+export const demoFor = (ex, variantId) =>
+  ex?.variants?.find(v => v.id === variantId)?.demoUrl ?? ex?.demoUrl;
+
 /** Which days of which splits train this exercise — the reverse cross-reference. */
 export function daysTraining(db, exerciseId) {
   const out = [];
@@ -325,17 +304,35 @@ export function e1rm(weight, reps) {
   return reps === 1 ? weight : weight * (1 + reps / 30);
 }
 
-/** Best e1RM per exercise, with the set that produced it. */
+/** True when the last two sessions of an exercise, at the same weight, both hit
+ *  the top of the rep range on every prescribed set. Two rather than one, so
+ *  weight goes up slowly. Returns { weight, reps } or null.
+ *  @param sessions sets of the most recent sessions, newest first */
+export function readyForMore(target, sessions) {
+  const text = String(target?.reps ?? '');
+  const range = /^(\d+)(?:\s*[-–]\s*(\d+))?/.exec(text);
+  if (!range || /\d\s*s(ec|\b)/i.test(text) || sessions.length < 2) return null;   // timed holds have no reps
+  const reps = Number(range[2] ?? range[1]);
+  const weights = sessions.slice(0, 2).map(sets =>
+    (sets.length >= target.sets && sets.every(s => s.weight > 0 && s.reps >= reps)
+      ? Math.min(...sets.map(s => s.weight)) : null));
+  return weights[0] && weights[0] === weights[1] ? { weight: weights[0], reps } : null;
+}
+
+/** Best e1RM per exercise and variant (a wide bar and a V-handle aren't the same
+ *  lift), with the set that produced it. */
 export function personalRecords(sessions) {
   const best = {};
   for (const s of sessions) {
     if (!s.completedAt) continue;
     for (const e of s.entries) {
+      const { exerciseId, variant } = canonical(e.exerciseId, e.variant);
+      const key = variant ? `${exerciseId}|${variant}` : exerciseId;
       for (const set of e.sets) {
         if (!set.done || !set.weight || !set.reps) continue;
         const est = e1rm(set.weight, set.reps);
-        if (!best[e.exerciseId] || est > best[e.exerciseId].e1rm) {
-          best[e.exerciseId] = { e1rm: est, weight: set.weight, reps: set.reps, date: s.date };
+        if (!best[key] || est > best[key].e1rm) {
+          best[key] = { exerciseId, variant, e1rm: est, weight: set.weight, reps: set.reps, date: s.date };
         }
       }
     }

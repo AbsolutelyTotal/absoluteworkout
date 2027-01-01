@@ -3,7 +3,7 @@
 // know what to beat. Every keystroke persists; there is no save button.
 
 import { html, mount, fmt, CHECK_SVG } from '../ui.js';
-import { dayOf, prescriptionsOf } from '../data.js';
+import { dayOf, prescriptionsOf, readyForMore, demoFor } from '../data.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import { openPicker } from './picker.js';
 import { openExerciseDetail } from './exercise-detail.js';
@@ -50,6 +50,7 @@ export function render(root, db, { onFinish }) {
 
   mount(root, html`
     <div class="stack">
+      ${store.isStale(session) ? staleCard(session, doneSets) : ''}
       <div class="card">
         <div class="spread">
           <div>
@@ -68,6 +69,9 @@ export function render(root, db, { onFinish }) {
 
       <div class="card">
         <div class="section-label">Finish</div>
+        <label class="ex-sub session-date">Workout day
+          <input class="field" type="date" data-role="session-date" value="${session.date}" max="${store.localDate()}">
+        </label>
         <div class="row" style="margin-top:10px">
           <input class="bw field" type="number" inputmode="decimal" step="0.1"
                  placeholder="${`Bodyweight (${settings.unit})`}"
@@ -91,6 +95,24 @@ export function render(root, db, { onFinish }) {
   wire(root, db, session, onFinish, rerender, signal);
 }
 
+/** A workout left open on an earlier day. It already counts for that day. */
+function staleCard(session, doneSets) {
+  const day = new Date(`${session.date}T00:00:00`);
+  const daysAgo = Math.round((new Date(`${store.localDate()}T00:00:00`) - day) / 864e5);
+  const when = daysAgo < 7 ? `${day.toLocaleDateString(undefined, { weekday: 'long' })}'s` : `your ${fmt.date(session.date)}`;
+  return html`<div class="card" data-role="stale">
+    <h3>${`You didn't finish ${when} workout`}</h3>
+    <div class="ex-sub" style="margin-top:4px">
+      ${doneSets ? `It will be saved under ${fmt.date(session.date)}.` : 'No sets were ticked.'}
+    </div>
+    <div class="row" style="margin-top:12px">
+      ${doneSets ? html`<button class="btn primary" type="button" data-action="finish">Finish it</button>` : ''}
+      <button class="btn" type="button" data-action="resume">Continue</button>
+      <button class="btn danger" type="button" data-action="discard">Discard</button>
+    </div>
+  </div>`;
+}
+
 const finishHint = (done) =>
   (done === 0 ? 'Tick at least one set to finish.' : 'Unticked sets are dropped on finish.');
 
@@ -102,8 +124,7 @@ function syncChrome(root, session) {
   const counter = root.querySelector('[data-role="counter"]');
   if (counter) counter.textContent = `${done}/${total} sets`;
 
-  const finish = root.querySelector('[data-action="finish"]');
-  if (finish) finish.disabled = done === 0;
+  for (const finish of root.querySelectorAll('[data-action="finish"]')) finish.disabled = done === 0;
 
   const hint = root.querySelector('[data-role="finish-hint"]');
   if (hint) hint.textContent = finishHint(done);
@@ -135,12 +156,10 @@ function nameTail(name) {
 function entryCard(db, session, entry, prescription, settings) {
   const ex = db.exerciseById[entry.exerciseId];
   const name = ex?.name ?? entry.exerciseId;
-  const last = store.lastPerformance(entry.exerciseId);
+  const last = store.lastPerformance(entry.exerciseId, entry.variant);
+  const more = readyForMore(prescription, store.pastSets(entry.exerciseId, entry.variant));
 
-  // The exercise was removed from the library after this session started —
-  // usually because it was edited out of exercises.json. Never present it as
-  // loggable: under a constraint-driven plan, a deleted movement may have been
-  // deleted precisely because it isn't safe to perform.
+  // The exercise was removed from the library after this session started.
   if (!ex) {
     return html`<div class="ex" data-exercise="${entry.exerciseId}">
       <div class="ex-head">
@@ -180,11 +199,11 @@ function entryCard(db, session, entry, prescription, settings) {
           ? html`<div class="ex-sub">${`superset with ${db.exerciseById[entry.supersetWith]?.name ?? entry.supersetWith}`}</div>`
           : ''}
         ${last ? html`<div class="ex-sub">${lastLine(last, settings.unit)}</div>` : ''}
+        ${more ? html`<div class="more-hint">${`↑ ${more.reps}+ reps on every set at ${more.weight}${settings.unit}, twice in a row. Ready for a small step up?`}</div>` : ''}
         ${entry.addedDuringSession ? html`<div class="ex-sub">added this session</div>` : ''}
-        ${ex?.demoUrl
-          ? html`<a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>`
+        ${demoFor(ex, entry.variant)
+          ? html`<a class="demo-link" href="${demoFor(ex, entry.variant)}" target="_blank" rel="noopener">▶ form demo</a>`
           : ''}
-        ${ex?.formLimit ? html`<div class="limit" style="margin:6px 0 0">${`⚠ ${ex.formLimit}`}</div>` : ''}
       </div>
       <span class="ex-tools">
         <button class="tool-btn" type="button" data-action="swap" title="Swap this exercise"
@@ -194,6 +213,15 @@ function entryCard(db, session, entry, prescription, settings) {
                   title="Remove this exercise" aria-label="${`Remove ${name}`}">×</button>` : ''}
       </span>
     </div>
+
+    ${ex.variants?.length ? html`<label class="variant ex-sub">${ex.variantLabel}
+      <select class="field" data-role="variant">
+        <option value="">not set</option>
+        ${ex.variants.map(v => (v.id === entry.variant
+          ? html`<option value="${v.id}" selected>${v.name}</option>`
+          : html`<option value="${v.id}">${v.name}</option>`))}
+      </select>
+    </label>` : ''}
 
     <div class="sets-grid">
       <div></div>
@@ -235,7 +263,7 @@ function lastLine(last, unit) {
   const summary = last.sets
     .map(s => (s.weight != null && s.reps != null ? `${s.weight}${unit}x${s.reps}` : '—'))
     .join('  ');
-  return `last ${fmt.date(last.date)}: ${summary}`;
+  return `last ${fmt.date(last.date)}${last.unspecified ? ' (type not recorded)' : ''}: ${summary}`;
 }
 
 function wire(root, db, session, onFinish, rerender, signal) {
@@ -260,6 +288,18 @@ function wire(root, db, session, onFinish, rerender, signal) {
     }
     const notes = e.target.closest('input.notes');
     if (notes) store.updateSessionMeta(session.id, { notes: notes.value });
+  }, { signal });
+
+  root.addEventListener('change', (e) => {
+    const variant = e.target.closest('[data-role="variant"]');
+    if (variant) {
+      store.setVariant(session.id, variant.closest('[data-exercise]').dataset.exercise, variant.value);
+      rerender();   // "last time" belongs to the variant
+      return;
+    }
+    const date = e.target.closest('[data-role="session-date"]');
+    // No re-render: it would close the phone's date picker between taps.
+    if (date && !store.setSessionDate(session.id, date.value)) date.value = session.date;
   }, { signal });
 
   root.addEventListener('click', (e) => {
@@ -312,6 +352,12 @@ function wire(root, db, session, onFinish, rerender, signal) {
       )) return;
       store.finishSession(session.id, { notes: session.notes, bodyweight: session.bodyweight });
       onFinish();
+      return;
+    }
+
+    if (e.target.closest('[data-action="resume"]')) {
+      store.resumeSession(session.id);
+      rerender();
       return;
     }
 

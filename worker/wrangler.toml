@@ -25,7 +25,7 @@ id = "9ad5501c95b045e28d8d0889a8ff36d7"
 [vars]
 APP_ORIGIN = "https://absoluteworkout.win"
 SUPABASE_URL = "https://wmouolcpesvknqcjuqtq.supabase.co"
-CHAT_MODEL = "@cf/openai/gpt-oss-120b"   # swap here to change model; no code change
+CHAT_MODEL = "@cf/google/gemma-4-26b-a4b-it"   # swap here to change model; no code change
 # AI Gateway id — free logging + response caching + an edge rate-limit set on
 # the gateway. CREATE the gateway with this exact name in the dashboard BEFORE
 # deploying, or the model call errors. Empty/removed ⇒ direct to Workers AI.
