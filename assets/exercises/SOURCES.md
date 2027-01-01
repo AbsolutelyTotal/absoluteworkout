@@ -20,6 +20,11 @@ node tools/gen-images.mjs --only <id> --style illustrated --no-reference --force
 Muscles use `--style muscle-illustrated`. `--suffix <s>` writes to `<id>.<s>.jpg`
 so a trial never overwrites a good image.
 
+Six of the originals were corrected by script from the git originals, because a
+regenerate would repaint everything: the three chest muscles (`chest.py`), both
+Pallof presses (`pallof.py`) and the high-to-low cable fly (`cable_fly.py`), all in
+`tools/image-drafts/`. Don't regenerate these from `tools/image-prompts.json`.
+
 ## Style
 
 Four colours, no more: navy `#2B2C6B` outlines, butter `#FBD96B` equipment,

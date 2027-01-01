@@ -16,7 +16,7 @@
 // offline after a single visit fails to load the data files. Runtime caching
 // then keeps everything else (images, etc.) fresh on top of the precache.
 
-const CACHE = 'aw-runtime-v5';
+const CACHE = 'aw-runtime-v6';
 const NET_TIMEOUT = 4000;
 
 // Everything boot() needs to render offline: shell, fonts, vendored lib, every
