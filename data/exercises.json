@@ -54,6 +54,7 @@
     ],
     "cues": [
       "Handles level with your mid-chest",
+      "Elbows just under shoulder height",
       "Drive your elbows toward each other, not just the handles forward",
       "Shoulder blades stay back against the pad"
     ],
@@ -93,7 +94,8 @@
     "alternatives": [
       "incline-db-press",
       "machine-chest-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DNMTd-NO03i/"
   },
   {
     "id": "flat-bench-press",
@@ -117,8 +119,9 @@
       "triceps"
     ],
     "cues": [
+      "Bar low in the palm, wrists straight",
       "Shoulder blades pinched back and down",
-      "Lower under control to the lower chest, forearms vertical",
+      "Lower under control to the lower chest, forearms vertical, elbows 45–75° from the body",
       "Feet planted, glutes on the bench"
     ],
     "setupNotes": "Eyes under the bar before you unrack. A natural arch is fine. Use a spotter or safety arms for hard sets.",
@@ -193,7 +196,8 @@
       "dips",
       "pec-deck-fly",
       "low-high-cable-fly"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DUo83tBikW5/"
   },
   {
     "id": "machine-shoulder-press",
@@ -215,8 +219,8 @@
       "triceps"
     ],
     "cues": [
-      "Chest tall, back against the pad",
-      "Press up without shrugging",
+      "Chest tall, back and head against the pad",
+      "Forearms vertical, press up without shrugging",
       "Lower until the handles are about ear height"
     ],
     "setupNotes": "Seat height so the handles start at about shoulder level.",
@@ -250,14 +254,30 @@
     "alternatives": [
       "cable-lateral-raise",
       "machine-lateral-raise"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DTZBVCDisu8/"
   },
   {
     "id": "cable-lateral-raise",
-    "name": "Seated Cable Lateral Raise",
+    "name": "Cable Lateral Raise",
+    "aliases": [
+      "seated cable lateral raise",
+      "standing cable lateral raise"
+    ],
     "pattern": "isolation",
     "equipment": [
       "cable"
+    ],
+    "variantLabel": "Position",
+    "variants": [
+      {
+        "id": "seated",
+        "name": "Seated"
+      },
+      {
+        "id": "standing",
+        "name": "Standing"
+      }
     ],
     "icon": "cable-stack",
     "image": "assets/exercises/cable-lateral-raise.jpg",
@@ -270,7 +290,7 @@
       "Stop at shoulder height",
       "Constant tension — don't let the stack rest"
     ],
-    "setupNotes": "Pulley at the bottom, cable running across your body from the opposite side.",
+    "setupNotes": "Pulley at about hand height with your arm down, cable running across your body from the opposite side. Standing, lean forward a little.",
     "alternatives": [
       "seated-db-lateral-raise",
       "machine-lateral-raise"
@@ -296,6 +316,7 @@
     ],
     "cues": [
       "Drive the pads up with the outside of the upper arms, not the hands",
+      "Reach out to the sides, not just up",
       "Stop at shoulder height",
       "Shoulders down — don't shrug into it"
     ],
@@ -327,7 +348,7 @@
       "Straighten the arms fully, up and slightly forward",
       "Spread the rope ends apart at the top"
     ],
-    "setupNotes": "Sit facing away from the stack. Arms overhead puts the long head of the triceps on a stretch. Ribs down so the work stays in the arms.",
+    "setupNotes": "Pulley just above waist height; sit facing away from the stack. Arms overhead puts the long head of the triceps on a stretch. Ribs down so the work stays in the arms.",
     "alternatives": [
       "skull-crusher",
       "tricep-pushdown"
@@ -417,15 +438,18 @@
       },
       {
         "id": "neutral-close",
-        "name": "Close neutral (V-handle)"
+        "name": "Close neutral (V-handle)",
+        "demoUrl": "https://www.instagram.com/reel/DM3s8KpOO9X/"
       },
       {
         "id": "neutral-medium",
-        "name": "Medium neutral bar"
+        "name": "Medium neutral bar",
+        "demoUrl": "https://www.instagram.com/reel/DM3s8KpOO9X/"
       },
       {
         "id": "neutral-wide",
-        "name": "Wide neutral bar"
+        "name": "Wide neutral bar",
+        "demoUrl": "https://www.instagram.com/reel/DM3s8KpOO9X/"
       },
       {
         "id": "single",
@@ -446,7 +470,7 @@
       "Chest tall, slight lean back at most — no swinging",
       "Let the lats stretch fully at the top"
     ],
-    "setupNotes": "Thigh pad snug so you don't lift off the seat. Bar to the upper chest, never behind the neck.",
+    "setupNotes": "Thigh pad snug so you don't lift off the seat. Bar to the upper chest, never behind the neck. On the wide bar, grip about 1.5 times shoulder width.",
     "alternatives": [
       "pull-up",
       "machine-high-row",
@@ -532,7 +556,7 @@
     "cues": [
       "Raise the arms out to the sides, leading with the elbows",
       "Keep a slight bend in the arms",
-      "Don't shrug or row it"
+      "Keep the shoulder blades apart — don't shrug or row it"
     ],
     "setupNotes": "Chest on an incline bench at 30–45°. Go light — momentum turns this into a row.",
     "alternatives": [
@@ -563,7 +587,8 @@
     "cues": [
       "Chest against the pad",
       "Lead with the elbows, arms nearly straight",
-      "Squeeze and control the return"
+      "Reach out wide, don't squeeze the shoulder blades together",
+      "Control the return"
     ],
     "alternatives": [
       "chest-supported-rear-delt-fly",
@@ -688,6 +713,7 @@
       "triceps"
     ],
     "cues": [
+      "Let the shoulders reach forward at the start",
       "Arms nearly straight, move only at the shoulder",
       "Pull the bar down in an arc to your thighs",
       "Brace your abs so the ribs don't flare"
@@ -1062,7 +1088,8 @@
     ],
     "alternatives": [
       "lat-pulldown"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DM3s8KpOO9X/"
   },
   {
     "id": "seated-db-shoulder-press",
@@ -1091,7 +1118,8 @@
     "alternatives": [
       "machine-shoulder-press",
       "overhead-press"
-    ]
+    ],
+    "demoUrl": "https://www.instagram.com/reel/DE5_9maSahX/"
   },
   {
     "id": "pullover",

@@ -221,6 +221,10 @@ export function exerciseLabel(db, exerciseId, variantId) {
   return `${ex?.name ?? exerciseId}${variant ? ` (${variant})` : ''}`;
 }
 
+/** The form demo for the chosen variant, or the exercise's own. */
+export const demoFor = (ex, variantId) =>
+  ex?.variants?.find(v => v.id === variantId)?.demoUrl ?? ex?.demoUrl;
+
 /** Which days of which splits train this exercise — the reverse cross-reference. */
 export function daysTraining(db, exerciseId) {
   const out = [];

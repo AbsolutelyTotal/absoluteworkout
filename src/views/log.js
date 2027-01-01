@@ -3,7 +3,7 @@
 // know what to beat. Every keystroke persists; there is no save button.
 
 import { html, mount, fmt, CHECK_SVG } from '../ui.js';
-import { dayOf, prescriptionsOf, readyForMore } from '../data.js';
+import { dayOf, prescriptionsOf, readyForMore, demoFor } from '../data.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import { openPicker } from './picker.js';
 import { openExerciseDetail } from './exercise-detail.js';
@@ -201,8 +201,8 @@ function entryCard(db, session, entry, prescription, settings) {
         ${last ? html`<div class="ex-sub">${lastLine(last, settings.unit)}</div>` : ''}
         ${more ? html`<div class="more-hint">${`↑ ${more.reps}+ reps on every set at ${more.weight}${settings.unit}, twice in a row. Ready for a small step up?`}</div>` : ''}
         ${entry.addedDuringSession ? html`<div class="ex-sub">added this session</div>` : ''}
-        ${ex?.demoUrl
-          ? html`<a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>`
+        ${demoFor(ex, entry.variant)
+          ? html`<a class="demo-link" href="${demoFor(ex, entry.variant)}" target="_blank" rel="noopener">▶ form demo</a>`
           : ''}
       </div>
       <span class="ex-tools">

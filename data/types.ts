@@ -110,7 +110,7 @@ export interface Exercise {
    *  session in the Log; "last time" and best sets are kept per variant. Ids are
    *  stored in the log, so renaming one orphans its history. */
   variantLabel?: string;        // e.g. "Bar"
-  variants?: { id: string; name: string }[];
+  variants?: { id: string; name: string; demoUrl?: string }[];  // demoUrl overrides the one above
 
   /** Merged into another exercise's variants (MERGED in src/data.js). Still
    *  loads for plans and logs that name it, but can't be picked. */

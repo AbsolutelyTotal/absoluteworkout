@@ -10,7 +10,7 @@
 // these will not cost you your training log.
 
 import * as store from '../src/store.js';
-import { withUserPlans, outsideLibrary, starterPlansFor, readyForMore } from '../src/data.js';
+import { withUserPlans, outsideLibrary, starterPlansFor, readyForMore, demoFor } from '../src/data.js';
 import { loadData, weekKey, addDays, groupByWeek, weekStreak, actualSets,
          plannedWeeklySets, tonnage, e1rm, personalRecords, prescriptionsOf,
          dayOf, visibleSplits, activeSplit, plannedSetCount } from '../src/data.js';
@@ -874,6 +874,11 @@ export async function run(scratch) {
       select().dispatchEvent(new Event('change', { bubbles: true }));
       eq(store.activeSession().entries[0].variant, 'wide-bar', 'saved: ');
       return eq(scratch.querySelector('.prev-set').textContent.trim(), '60kg×10', 'last: ');
+    });
+    check('the form demo follows the chosen variant', () => {
+      const ex = db.exerciseById['lat-pulldown'];
+      eq([demoFor(ex, 'wide-bar'), demoFor(ex), demoFor(undefined)], [ex.demoUrl, ex.demoUrl, undefined], 'default: ');
+      return ok(demoFor(ex, 'neutral-close') !== ex.demoUrl, 'neutral has its own');
     });
     check('the add-weight hint needs two full sessions at the same weight', () => {
       const t = { sets: 3, reps: '8-10' };

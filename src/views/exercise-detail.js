@@ -8,6 +8,15 @@
 import { html, mount, prescriptionLine, safeImagePath } from '../ui.js';
 import { daysTraining } from '../data.js';
 
+/** Variants with a demo of their own, grouped by video: [url, [names]]. */
+function variantDemos(ex) {
+  const byUrl = new Map();
+  for (const v of ex.variants ?? []) {
+    if (v.demoUrl) byUrl.set(v.demoUrl, [...(byUrl.get(v.demoUrl) ?? []), v.name]);
+  }
+  return [...byUrl];
+}
+
 export function initExerciseDetail() {
   const d = document.getElementById('exercise-dialog');
   d.addEventListener('click', (e) => {
@@ -59,6 +68,9 @@ export function openExerciseDetail(ex, db) {
           <a class="demo-link" href="${ex.demoUrl}" target="_blank" rel="noopener">▶ form demo</a>
         </div>`
       : ''}
+    ${variantDemos(ex).map(([url, names]) => html`<div style="margin-top:8px">
+      <a class="demo-link" href="${url}" target="_blank" rel="noopener">▶ form demo: ${names.join(', ')}</a>
+    </div>`)}
 
     ${days.length ? html`
       <div class="section-label" style="margin-top:14px">Programmed on</div>
