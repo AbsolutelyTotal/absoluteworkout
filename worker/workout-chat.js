@@ -7,7 +7,7 @@
 //
 // Secrets/config live in Cloudflare, never here — see wrangler.toml + README.
 
-const DEFAULT_MODEL = '@cf/openai/gpt-oss-120b';   // biggest free instruct model; override with CHAT_MODEL var
+const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';   // on the free plan; override with CHAT_MODEL var
 const DAILY_LIMIT = 50;                            // per user, per day
 const MAX_CONTEXT = 16000;                         // chars of workout JSON we accept
 const MAX_HISTORY = 6;                             // prior turns kept for follow-ups
@@ -63,14 +63,15 @@ export default {
       const opts = env.CHAT_GATEWAY
         ? { gateway: { id: env.CHAT_GATEWAY, cacheTtl: 3600 } }
         : undefined;
-      // gpt-oss is a reasoning model: its internal reasoning is drawn from the
-      // SAME max_tokens budget as the answer. At 500 a harder question (a
-      // muscle-matched swap) spent the whole budget reasoning and returned an
-      // empty answer. Give it room AND cap reasoning effort — this is a quick
-      // chat bar, not a proof solver, so 'low' keeps answers fast and present.
-      const out = await env.AI.run(model, { messages, max_tokens: 2000, reasoning_effort: 'low' }, opts);
-      // The Workers AI binding normalises gpt-oss to { response }; the extra
-      // accessors are belt-and-braces for other model shapes.
+      // Reasoning comes out of the SAME max_tokens budget as the answer, and
+      // Gemma ignores reasoning_effort: left on, it thought for 10-20s and came
+      // close to the cap, for answers no better than without. So it's off there;
+      // reasoning_effort still keeps it short on models that honour it.
+      const out = await env.AI.run(model, {
+        messages, max_tokens: 2000, reasoning_effort: 'low',
+        chat_template_kwargs: { enable_thinking: false }
+      }, opts);
+      // Models differ in where the text comes back.
       answer = (
         out.response ??
         out.choices?.[0]?.message?.content ??
@@ -116,11 +117,16 @@ function buildMessages({ question, context, history = [] }) {
     'SCOPE: answer any question about strength training — any exercise, whether',
     'or not it is in the app or the user\'s plan; form, swaps, sets and reps,',
     'progression, muscles, recovery, their plan, volume and history, and',
-    'training-focused nutrition like protein targets. No exercise is off limits:',
+    'nutrition for training, such as how much protein to eat (1.6 to 2.2 g per kg',
+    'of bodyweight a day to build muscle). No exercise is off limits:',
     'explain how to do it well and how to build up the weight gradually. For',
     'anything off-topic (recipes, general chit-chat, coding, trivia) do not',
     'answer it; reply in one short sentence that you only help with their',
     'training, and stop.',
+    '',
+    'Answer in the language of the question; exercise names may stay in English.',
+    'Estimated one rep max = weight x (1 + reps / 30). Work it out from the sets',
+    'the user gives you, and compare it with their history if it is there.',
     '',
     'SUBSTITUTIONS: when asked to replace or swap an exercise, recommend a',
     'DIFFERENT exercise that trains the SAME primary muscle(s) as the one being',
