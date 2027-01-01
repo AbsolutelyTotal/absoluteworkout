@@ -3,7 +3,7 @@
 // what it works and which days it appears on.
 
 import { html, mount, chip, fmt, prescriptionLine, safeImagePath } from '../ui.js';
-import { exercisesForMuscle, daysTraining, plannedWeeklySets } from '../data.js';
+import { visibleSplits, exercisesForMuscle, daysTraining, plannedWeeklySets } from '../data.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import { bodyMap } from '../icons/body.js';
 import { openExerciseDetail } from './exercise-detail.js';
@@ -135,7 +135,7 @@ function muscleDetail(db, muscle) {
   const target = muscle.weeklySetTarget;
 
   // Planned weekly sets per split — the question this view exists to answer.
-  const perSplit = db.splits.map(s => ({
+  const perSplit = visibleSplits(db).map(s => ({
     split: s,
     sets: plannedWeeklySets(db, s)[muscle.id] ?? 0
   }));

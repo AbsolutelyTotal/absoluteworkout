@@ -108,6 +108,7 @@ export function withUserPlans(db, plans) {
   // A user/synced plan must never shadow a built-in split (a crafted row with
   // id "core-3" would otherwise replace it in the picker).
   for (const p of (plans ?? [])) if (!builtin.has(p.id)) byId.set(p.id, p);
+  db.ownSplits = (plans ?? []).filter(p => !builtin.has(p.id));
   db.splits = [...byId.values()];
   db.splitById = Object.fromEntries(db.splits.map(s => [s.id, s]));
   return db;
@@ -175,6 +176,26 @@ export function prescriptionsOf(day) {
   return (day.blocks ?? []).flatMap(b => b.items ?? []);
 }
 
+/** The plans to show someone: their own, not the built-in templates those were
+ *  seeded from (which would list each starter twice, plus other people's).
+ *  Falls back to everything before any plans have been folded in. */
+export const visibleSplits = (db) => db.ownSplits ?? db.splits;
+
+/** The plan in use, or null if the user has none. */
+export function activeSplit(db, activeId) {
+  const own = visibleSplits(db);
+  return own.find(s => s.id === activeId) ?? own[0] ?? null;
+}
+
+/** Sets actually performed in one full rotation. Distinct from summing
+ *  plannedWeeklySets, which counts a set once per muscle it works. */
+export function plannedSetCount(split) {
+  return (split?.cycle ?? []).reduce((total, id) => {
+    const day = dayOf(split, id);
+    return total + (day ? prescriptionsOf(day) : []).reduce((a, p) => a + (p.sets ?? 0), 0);
+  }, 0);
+}
+
 export function dayOf(split, dayId) {
   return split.days.find(d => d.id === dayId) ?? null;
 }
@@ -225,20 +246,10 @@ function addSetsToMuscles(db, totals, exerciseId, sets) {
   }
 }
 
-/** Rolls muscle-level totals up to MuscleGroup level. */
-export function byGroup(db, perMuscle) {
-  const totals = {};
-  for (const [id, sets] of Object.entries(perMuscle)) {
-    const group = db.muscleById[id]?.group;
-    if (group) totals[group] = (totals[group] ?? 0) + sets;
-  }
-  return totals;
-}
-
 /** Which days of which splits train this exercise — the reverse cross-reference. */
 export function daysTraining(db, exerciseId) {
   const out = [];
-  for (const split of db.splits) {
+  for (const split of visibleSplits(db)) {
     for (const day of split.days) {
       const p = prescriptionsOf(day).find(x => x.exerciseId === exerciseId);
       if (p) out.push({ split, day, prescription: p });
@@ -332,7 +343,8 @@ export function personalRecords(sessions) {
   return best;
 }
 
-/** Consecutive weeks (ending with the current one) containing >= 1 session. */
+/** Consecutive weeks containing >= 1 session. The current week extends the streak
+ *  once trained but doesn't break it before then — it isn't over yet. */
 export function weekStreak(sessions, startsOn = 0) {
   const done = sessions.filter(s => s.completedAt);
   const weeks = new Set([...groupByWeek(done, startsOn).keys()]);
@@ -343,6 +355,7 @@ export function weekStreak(sessions, startsOn = 0) {
     `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
     startsOn
   );
+  if (!weeks.has(cursor)) cursor = addDays(cursor, -7);
   let streak = 0;
   while (weeks.has(cursor)) {
     streak++;

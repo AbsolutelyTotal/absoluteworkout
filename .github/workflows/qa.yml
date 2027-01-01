@@ -33,3 +33,4 @@ jobs:
             sleep 0.5
           done
           node tests/ci-runner.mjs
+          node tests/e2e.mjs

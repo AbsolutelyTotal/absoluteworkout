@@ -41,7 +41,10 @@ export function init() {
     if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
       syncNow().catch(() => {});
     }
+    // Token renewed after a spell offline: pick up whatever didn't sync.
+    if (event === 'TOKEN_REFRESHED' && lastError) syncNow().catch(() => {});
   });
+  window.addEventListener('online', () => { syncNow().catch(() => {}); });
 
   // Push when a session completes. Fire-and-forget: a failure leaves the data
   // safely in localStorage and the next sync picks it up.
@@ -60,7 +63,27 @@ export async function accessToken() {
   return data.session?.access_token ?? null;
 }
 
+/** The persisted session's user, read straight from storage. getSession() returns
+ *  null (after ~30s of retries) when the access token has expired and there's no
+ *  network to renew it, though the person is still signed in. The library deletes
+ *  this key on a real sign-out or a rejected refresh, so its presence is the
+ *  honest answer to "is this device signed in?". */
+function storedUser() {
+  try {
+    const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+    const u = JSON.parse(localStorage.getItem(`sb-${ref}-auth-token`))?.user;
+    return u?.id ? u : null;
+  } catch { return null; }
+}
+
+/** Who is signed in on this device. Works offline; makes no promise that the
+ *  token is usable — network calls need liveUser(). */
 export async function user() {
+  return client ? storedUser() ?? liveUser() : null;
+}
+
+/** The user behind a currently valid token, or null. */
+async function liveUser() {
   if (!client) return null;
   const { data } = await client.auth.getSession();
   return data.session?.user ?? null;
@@ -78,7 +101,7 @@ export function cachedProfileId() { return userProfileId; }
  *  the safe direction; only the user can loosen their own. */
 export async function setProfile(profileId) {
   if (!client) throw new Error('Sync is unavailable.');
-  const u = await user();
+  const u = await liveUser();
   if (!u) throw new Error('Sign in to change this.');
   const { error } = await client.from('profiles')
     .upsert({ user_id: u.id, profile_id: profileId, updated_at: new Date().toISOString() },
@@ -95,7 +118,7 @@ export async function setProfile(profileId) {
  *  0003 migration, so this NEVER downgrades a restricted user. */
 export async function loadUserProfile() {
   if (!client) return null;
-  const u = await user();
+  const u = await liveUser();
   if (!u) return null;
   try {
     const { data, error } = await client.from('profiles')
@@ -120,7 +143,7 @@ export async function loadUserProfile() {
 /** Record that this account's starter plans have been seeded (monotonic). */
 export async function markStartersSeeded() {
   if (!client) return;
-  const u = await user();
+  const u = await liveUser();
   if (!u) return;
   const { error } = await client.from('profiles')
     .upsert({ user_id: u.id, starters_seeded: true, updated_at: new Date().toISOString() },
@@ -139,15 +162,46 @@ export async function signIn(email) {
 
 export async function signOut() {
   if (!client) return;
-  await client.auth.signOut();
+  const { error } = await client.auth.signOut();
+  if (error) throw new Error(error.message);
   emit();
 }
 
-/** Push completed local sessions, pull everything, merge by id. */
-export async function syncNow() {
-  if (!client || syncing) return null;
-  const u = await user();
-  if (!u) return null;
+let inflight = null;
+let again = false;
+
+/** Push completed local sessions, pull everything, merge by id. A call made while
+ *  one is running queues another pass instead of being dropped: the running pass
+ *  may already have read the log, so a workout finished now would be missed. */
+export function syncNow() {
+  if (!client) return Promise.resolve(null);
+  if (inflight) { again = true; return inflight; }
+  inflight = (async () => {
+    let total = null;
+    do {
+      again = false;
+      const r = await syncPass();
+      if (r) total = { ...r, added: r.added + (total?.added ?? 0) };
+    } while (again);
+    return total;
+  })().finally(() => { inflight = null; });
+  return inflight;
+}
+
+async function syncPass() {
+  const u = await liveUser();
+  if (!u) {
+    // Signed in, but the token couldn't be renewed: no connection. Say so, since
+    // otherwise a finished workout looks backed up when it isn't.
+    if (storedUser()) { lastError = 'Not synced yet. Will retry when you are back online.'; emit(); }
+    return null;
+  }
+  store.claimFor(u.id);
+  // If someone else signs in while a request is in flight, what comes back must
+  // not be merged into their log, nor their log pushed under this user.
+  const assertOwner = () => {
+    if (store.getOwnerId() !== u.id) throw new Error('Signed-in user changed during sync.');
+  };
 
   syncing = true; lastError = null; emit();
   try {
@@ -162,6 +216,7 @@ export async function syncNow() {
       const { data: remoteTombs, error: tSelErr } = await client
         .from('deleted_sessions').select('session_id');
       if (tSelErr) throw new Error(tSelErr.message);
+      assertOwner();
       store.mergeTombstones((remoteTombs ?? []).map(r => r.session_id));
 
       const tombIds = store.getDeletedIds();
@@ -187,6 +242,7 @@ export async function syncNow() {
       const { data: remotePlans, error: pSelErr } = await client
         .from('custom_plans').select('payload');
       if (pSelErr) throw new Error(pSelErr.message);
+      assertOwner();
       store.mergePlans((remotePlans ?? []).map(r => r.payload));
 
       const localPlans = store.getPlans();
@@ -204,6 +260,7 @@ export async function syncNow() {
     }
 
     // --- push completed local sessions, minus anything tombstoned ---
+    assertOwner();
     const tombSet = new Set(store.getDeletedIds());
     const completed = store.getSessions().filter(s => s.completedAt && !tombSet.has(s.id));
     if (completed.length) {
@@ -216,6 +273,7 @@ export async function syncNow() {
     const { data, error: selErr } = await client.from('sessions').select('payload');
     if (selErr) throw new Error(selErr.message);
 
+    assertOwner();
     const result = store.mergeSessions((data ?? []).map(r => r.payload));
     lastSync = new Date().toISOString();
     return { pushed: completed.length, pulled: data?.length ?? 0, added: result.added };
