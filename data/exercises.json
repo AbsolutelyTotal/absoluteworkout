@@ -934,6 +934,7 @@
     ],
     "icon": "cable-stack",
     "image": "assets/exercises/pallof-press.jpg",
+    "timed": true,
     "primaryMuscles": [
       "obliques",
       "abs"
@@ -942,6 +943,7 @@
     "cues": [
       "Resist the rotation — the cable wants to twist you",
       "Press straight out from the chest, ribs down",
+      "Hold with the arms straight until the time is up",
       "Keep breathing"
     ],
     "setupNotes": "Cable at chest height, standing side-on to the stack. The work is in not moving.",
@@ -959,6 +961,7 @@
     ],
     "icon": "cable-stack",
     "image": "assets/exercises/half-kneeling-pallof-press.jpg",
+    "timed": true,
     "primaryMuscles": [
       "obliques",
       "abs"
@@ -967,7 +970,7 @@
     "cues": [
       "Stand tall through the spine, squeeze the glute of the down leg",
       "Resist the rotation",
-      "Press slowly"
+      "Press out slowly, then hold with the arms straight"
     ],
     "setupNotes": "Kneeling on one knee takes the legs out of it, so the trunk does more of the work.",
     "alternatives": [
@@ -987,6 +990,7 @@
     ],
     "icon": "plank",
     "image": "assets/exercises/side-plank-knee-modified.jpg",
+    "timed": true,
     "primaryMuscles": [
       "obliques"
     ],
@@ -1015,6 +1019,7 @@
     ],
     "icon": "plank",
     "image": "assets/exercises/bear-plank.jpg",
+    "timed": true,
     "primaryMuscles": [
       "abs"
     ],
@@ -2335,6 +2340,7 @@
       "bodyweight"
     ],
     "icon": "plank",
+    "timed": true,
     "primaryMuscles": [
       "abs"
     ],

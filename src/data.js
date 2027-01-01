@@ -7,6 +7,24 @@ const MERGED = { 'neutral-grip-pulldown': { exerciseId: 'lat-pulldown', variant:
 export const canonical = (exerciseId, variant) =>
   (Object.hasOwn(MERGED, exerciseId) ? MERGED[exerciseId] : { exerciseId, variant });
 
+/** Exercises measured in seconds. Filled by loadData, for the store, which has no db. */
+const timedIds = new Set();
+export const isTimed = (exerciseId) => timedIds.has(exerciseId);
+
+const HAS_UNIT = /\d\s*(s\b|sec|m\b|min)/i;
+/** "20-30 per side" → "20-30s per side". */
+export const inSeconds = (text) =>
+  (HAS_UNIT.test(text) ? text : String(text ?? '').replace(/\d+(\s*[-–]\s*\d+)?/, '$&s'));
+
+/** A target written in reps, for an exercise that is now timed. Small numbers
+ *  can only have meant reps, so they become a normal hold. */
+export function timedTarget(reps) {
+  const text = String(reps ?? '');
+  const top = Math.max(0, ...(text.match(/\d+/g) ?? []).map(Number));
+  if (HAS_UNIT.test(text) || top > 15) return inSeconds(text);
+  return top ? `20-30s${/side|leg|arm/i.test(text) ? ' per side' : ''}` : text;
+}
+
 export async function loadData() {
   const get = (path) => fetch(path, { cache: 'no-store' }).then(r => {
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
@@ -18,6 +36,8 @@ export async function loadData() {
     get('data/exercises.json'),
     get('data/splits.json')
   ]);
+  timedIds.clear();
+  for (const e of all) if (e.timed) timedIds.add(e.id);
   const exercises = all.filter(e => !e.retired);   // what can be picked
 
   const db = {
@@ -62,12 +82,14 @@ const RETIRED_NOTES = new Map([
   ['Max 90° knee flexion.', ''],
   ['Replaces the RDL — hip extension without spinal shear.', '']
 ]);
-function withoutRetiredNotes(plan) {
+/** Plans as they should read today: old limit notes gone, timed targets in seconds. */
+function modernised(plan) {
   const fix = (o) => (RETIRED_NOTES.has(o.notes) ? { ...o, notes: RETIRED_NOTES.get(o.notes) || undefined } : o);
+  const item = (it) => (isTimed(it.exerciseId) ? { ...fix(it), reps: timedTarget(it.reps) } : fix(it));
   return {
     ...plan,
     days: plan.days.map(d => ({
-      ...fix(d), blocks: d.blocks.map(b => ({ ...b, items: b.items.map(fix) }))
+      ...fix(d), blocks: d.blocks.map(b => ({ ...b, items: b.items.map(item) }))
     }))
   };
 }
@@ -82,7 +104,7 @@ export function withUserPlans(db, plans) {
   const base = db.builtinSplits ?? db.splits;
   const byId = new Map(base.map(s => [s.id, s]));
   const builtin = new Set(base.map(s => s.id));
-  plans = (plans ?? []).map(withoutRetiredNotes);
+  plans = (plans ?? []).map(modernised);
   // A user/synced plan must never shadow a built-in split (a crafted row with
   // id "core-3" would otherwise replace it in the picker).
   for (const p of plans) if (!builtin.has(p.id)) byId.set(p.id, p);
@@ -289,6 +311,7 @@ export function tonnage(sessions) {
   let total = 0;
   for (const s of sessions) {
     for (const e of s.entries) {
+      if (e.timed) continue;   // weight x seconds isn't volume
       for (const set of e.sets) {
         if (set.done && set.weight && set.reps) total += set.weight * set.reps;
       }
@@ -307,11 +330,12 @@ export function e1rm(weight, reps) {
 /** True when the last two sessions of an exercise, at the same weight, both hit
  *  the top of the rep range on every prescribed set. Two rather than one, so
  *  weight goes up slowly. Returns { weight, reps } or null.
- *  @param sessions sets of the most recent sessions, newest first */
-export function readyForMore(target, sessions) {
+ *  @param sessions sets of the most recent sessions, newest first
+ *  @param timed the sets hold seconds */
+export function readyForMore(target, sessions, timed = false) {
   const text = String(target?.reps ?? '');
   const range = /^(\d+)(?:\s*[-–]\s*(\d+))?/.exec(text);
-  if (!range || /\d\s*s(ec|\b)/i.test(text) || sessions.length < 2) return null;   // timed holds have no reps
+  if (!range || HAS_UNIT.test(text) !== timed || sessions.length < 2) return null;
   const reps = Number(range[2] ?? range[1]);
   const weights = sessions.slice(0, 2).map(sets =>
     (sets.length >= target.sets && sets.every(s => s.weight > 0 && s.reps >= reps)
@@ -326,6 +350,7 @@ export function personalRecords(sessions) {
   for (const s of sessions) {
     if (!s.completedAt) continue;
     for (const e of s.entries) {
+      if (e.timed) continue;   // no one-rep max for a hold
       const { exerciseId, variant } = canonical(e.exerciseId, e.variant);
       const key = variant ? `${exerciseId}|${variant}` : exerciseId;
       for (const set of e.sets) {

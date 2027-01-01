@@ -1,7 +1,7 @@
 // History — did the plan actually happen, and is the volume landing where it
 // should? Planned volume is what the split prescribes; actual is what got ticked.
 
-import { html, mount, tile, fmt, volumeRow, trendChart } from '../ui.js';
+import { html, mount, tile, fmt, setText, volumeRow, trendChart } from '../ui.js';
 import {
   activeSplit, plannedSetCount, actualSets, plannedWeeklySets, groupByWeek, weekKey, addDays, tonnage,
   personalRecords, weekStreak, exerciseLabel
@@ -82,7 +82,7 @@ function weekDetail(db, thisWeek, settings, thisWeekKey) {
           <tbody>
             ${s.entries.map(en => html`<tr>
               <td class="name">${exerciseLabel(db, en.exerciseId, en.variant)}</td>
-              <td>${en.sets.map(x => `${x.weight ?? '—'}${settings.unit}x${x.reps ?? '—'}`).join('  ')}</td>
+              <td>${en.sets.map(x => setText(x, settings.unit, en.timed)).join('  ')}</td>
             </tr>`)}
           </tbody>
         </table>

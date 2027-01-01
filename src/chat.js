@@ -37,7 +37,7 @@ export function workoutContext(db, session) {
       const id = e.exerciseId;   // what's being done now, not what it was swapped from
       const variant = db.exerciseById[id]?.variants?.find(v => v.id === e.variant)?.name;
       return { name: nameOf(db, id), ...(variant ? { variant } : {}), muscles: musclesOf(db, id),
-               sets: (e.sets ?? []).map(s => ({ weight: s.weight, reps: s.reps, done: s.done })) };
+               sets: (e.sets ?? []).map(s => ({ weight: s.weight, [e.timed ? 'seconds' : 'reps']: s.reps, done: s.done })) };
     }),
     library: library(db)
   };

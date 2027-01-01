@@ -8,6 +8,7 @@
 // only structural actions (add/remove/reorder) re-render.
 
 import { html, mount } from '../ui.js';
+import { inSeconds } from '../data.js';
 import { openPicker } from './picker.js';
 import { equipmentIcon } from '../icons/equipment.js';
 import * as store from '../store.js';
@@ -145,7 +146,7 @@ function exItem(it, i, n) {
     </div>
     <div class="pe-params">
       <label>sets <input class="field pe-num" type="number" inputmode="numeric" min="1" max="10" data-field="sets" value="${it.sets}"></label>
-      <label>reps <input class="field pe-reps" type="text" data-field="reps" value="${it.reps}"></label>
+      <label>${ex?.timed ? 'time' : 'reps'} <input class="field pe-reps" type="text" data-field="reps" value="${it.reps}"></label>
       <label>rest <input class="field pe-num" type="number" inputmode="numeric" min="0" max="900" step="15" data-field="restSeconds" value="${it.restSeconds ?? ''}"><span class="pe-unit">s</span></label>
       <div class="pe-reorder">
         <button class="pe-btn" type="button" data-action="ex-up" ${i <= 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
@@ -181,7 +182,10 @@ function onInput(e) {
   if (!field) return;
   const item = itemOf(t);
   if (!item) return;
-  if (field === 'reps') item.reps = t.value.slice(0, 12);
+  if (field === 'reps') {
+    const text = t.value.slice(0, 20);
+    item.reps = db.exerciseById[item.exerciseId]?.timed ? inSeconds(text) : text;
+  }
   // Number('') is 0, so a cleared field has to be handled before clamping.
   else if (t.value.trim() === '') { if (field === 'restSeconds') delete item.restSeconds; }
   else if (field === 'sets') item.sets = clampInt(t.value, 1, 10, item.sets);
@@ -247,7 +251,8 @@ function addExercise(day) {
     onPick: (id) => {
       const last = day.items.at(-1)?.block;
       day.items.push({
-        exerciseId: id, sets: 3, reps: '8-10', restSeconds: 120,
+        exerciseId: id, sets: 3,
+        ...(db.exerciseById[id]?.timed ? { reps: '20-30s', restSeconds: 60 } : { reps: '8-10', restSeconds: 120 }),
         block: last && !last.name ? last : { name: '' }   // never guess it into a named block
       });
       renderEditor();

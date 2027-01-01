@@ -116,6 +116,10 @@ export interface Exercise {
    *  loads for plans and logs that name it, but can't be picked. */
   retired?: true;
 
+  /** Measured in seconds, not reps: targets read "20-30s", and a logged set's
+   *  `reps` holds seconds (marked by `timed` on the log entry). */
+  timed?: true;
+
   /** Muscle ids. Primary counts 1.0 toward weekly set volume, secondary 0.5 —
    *  the standard hypertrophy accounting. Every id must exist in muscles.json. */
   primaryMuscles: string[];
@@ -231,6 +235,7 @@ export interface LoggedSession {
 export interface LoggedEntry {
   exerciseId: string;
   variant?: string;             // Exercise.variants id, when one was chosen
+  timed?: true;                 // the sets' `reps` are seconds; absent on logs from before an exercise was timed
   /** Set when this exercise stood in for the prescribed one, so history still
    *  attributes the volume correctly. */
   substitutedFor?: string;

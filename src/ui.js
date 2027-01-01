@@ -127,6 +127,13 @@ export function tile(label, value, { unit, sub, action } = {}) {
     : html`<div class="tile">${body}</div>`;
 }
 
+/** A logged set: "60kg×10", or "10kg×30s" / "30s" for a timed one. */
+export function setText(set, unit, timed) {
+  const weight = set.weight == null ? '' : `${set.weight}${unit}`;
+  if (timed) return [weight, set.reps == null ? '' : `${set.reps}s`].filter(Boolean).join('×') || '—';
+  return `${weight || `—${unit}`}×${set.reps ?? '—'}`;
+}
+
 /** Prescription summary, e.g. "4 x 6-8 @ 1-2 RIR". */
 export function prescriptionLine(p) {
   const parts = [`${p.sets} x ${p.reps}`];

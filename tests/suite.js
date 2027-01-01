@@ -10,7 +10,7 @@
 // these will not cost you your training log.
 
 import * as store from '../src/store.js';
-import { withUserPlans, outsideLibrary, starterPlansFor, readyForMore, demoFor } from '../src/data.js';
+import { withUserPlans, outsideLibrary, starterPlansFor, readyForMore, demoFor, timedTarget, inSeconds } from '../src/data.js';
 import { loadData, weekKey, addDays, groupByWeek, weekStreak, actualSets,
          plannedWeeklySets, tonnage, e1rm, personalRecords, prescriptionsOf,
          dayOf, visibleSplits, activeSplit, plannedSetCount } from '../src/data.js';
@@ -689,11 +689,11 @@ export async function run(scratch) {
       const badName = ctx.exercises.find(x => !libNames.has(x.name) || ids.has(x.name));
       ok(!badName, `every exercise name resolved to a library name (offender: ${badName?.name})`);
       // Each exercise carries the muscles it trains (so swap-by-muscle works),
-      // and sets carry only weight/reps/done.
+      // and sets carry only weight, reps (seconds when timed) and done.
       ok(ctx.exercises.every(x => Array.isArray(x.muscles)), 'every exercise lists muscles');
-      const leaked = ctx.exercises.flatMap(x => x.sets).find(st =>
-        Object.keys(st).sort().join(',') !== 'done,reps,weight');
-      ok(!leaked, `set objects carry only weight/reps/done (offender: ${JSON.stringify(leaked)})`);
+      const leaked = ctx.exercises.flatMap(x => x.sets.map(st => [x, st])).find(([x, st]) =>
+        Object.keys(st).sort().join(',') !== (x.name === 'Pallof Press' ? 'done,seconds,weight' : 'done,reps,weight'));
+      ok(!leaked, `set objects carry only weight/reps (or seconds)/done (offender: ${JSON.stringify(leaked)})`);
       // The library is sent whole, muscle-tagged, so a substitute can
       // be matched by muscle rather than limited to today's exercises.
       ok(ctx.library.length === db.exercises.length, 'library is complete');
@@ -888,6 +888,44 @@ export async function run(scratch) {
       eq(no.map(x => readyForMore(t, x)), no.map(() => null), 'not ready: ');
       eq(readyForMore({ sets: 3, reps: '10-12 per side' }, [s(40, 12), s(40, 12)])?.reps, 12, 'per side: ');
       return eq(['30s', '20-30 s', 'AMRAP'].map(reps => readyForMore({ sets: 3, reps }, [s(40, 99), s(40, 99)])), [null, null, null], 'no rep target: ');
+    });
+    check('timed targets read in seconds', () => {
+      eq(['10-12 per side', '12', '30', '20-40 per side', '30s', '1 min', 'AMRAP', undefined].map(timedTarget),
+         ['20-30s per side', '20-30s', '30s', '20-40s per side', '30s', '1 min', 'AMRAP', ''], 'targets: ');
+      eq(['30', '20-30', '30s', ''].map(inSeconds), ['30s', '20-30s', '30s', ''], 'typed: ');
+      const s = (reps) => Array.from({ length: 3 }, () => ({ weight: 10, reps }));
+      eq(readyForMore({ sets: 3, reps: '20-30s per side' }, [s(30), s(30)], true), { weight: 10, reps: 30 }, 'ready: ');
+      const late = prescriptionsOf(db.splitById['core-3'].days[0]).find(p => p.exerciseId === 'pallof-press');
+      eq(late.reps, '20-30s per side', 'template: ');
+      const p = { id: 'x', name: 'x', cycle: ['d'], days: [{ id: 'd', name: 'D', blocks: [{ items: [
+        { exerciseId: 'pallof-press', sets: 3, reps: '10-12 per side' }, { exerciseId: 'deadbug', sets: 3, reps: '10-12 per side' }] }] }] };
+      return eq(prescriptionsOf(withUserPlans({ splits: [], builtinSplits: [] }, [p]).splitById.x.days[0]).map(i => i.reps),
+        ['20-30s per side', '10-12 per side'], 'saved plan: ');
+    });
+    await checkAsync('a timed exercise logs seconds, and its old reps are not shown as seconds', async () => {
+      seed({ ...emptyState(), sessions: [session('2026-08-10', 'push', [{ exerciseId: 'pallof-press', sets: [{ weight: 10, reps: 12, done: true }] }])] });
+      eq(store.lastPerformance('pallof-press').sets[0], { weight: 10, reps: null, done: true }, 'old reps: ');
+      const s = store.startSession('core-3', 'push', [{ exerciseId: 'pallof-press', sets: 1, reps: '20-30s per side' }, { exerciseId: 'plank', sets: 1, reps: '30s' }]);
+      const paint = () => log.render(scratch, db, { onFinish: () => {} });
+      paint();
+      const card = (id) => scratch.querySelector(`[data-exercise="${id}"]`);
+      eq([...card('pallof-press').querySelectorAll('.col-label')].map(x => x.textContent), ['kg', 'sec', 'last'], 'labels: ');
+      eq(card('pallof-press').querySelector('.prev-set').textContent.trim(), '10kg', 'last: ');
+      ok(/3 x|1 x 20-30s per side/.test(card('pallof-press').textContent), 'target');
+      eq((card('pallof-press').textContent.match(/per side/g) ?? []).length, 1, 'says per side once: ');
+      store.updateSet(s.id, 'pallof-press', 0, { weight: 10, reps: 30, done: true });
+      store.updateSet(s.id, 'plank', 0, { reps: 45, done: true });
+      store.finishSession(s.id);
+      const now = store.getSessions().at(-1);
+      eq(now.entries.map(e => e.timed), [true, true], 'marked: ');
+      eq([personalRecords([now]), tonnage([now])], [{}, 0], 'no 1RM or volume: ');
+      store.startSession('core-3', 'push', [{ exerciseId: 'plank', sets: 1, reps: '30s' }]);
+      paint();
+      eq(card('plank').querySelector('.prev-set').textContent.trim(), '45s', 'bodyweight hold: ');
+      store.substitute(store.activeSession().id, 'plank', 'cable-crunch');
+      paint();
+      eq([store.activeSession().entries[0].timed, card('cable-crunch').querySelectorAll('.col-label')[1].textContent], [undefined, 'reps'], 'swapped to reps: ');
+      return ok(!/30s/.test(card('cable-crunch').textContent), 'no seconds target on a counted exercise');
     });
     check('old limit notes disappear from plans, other notes stay', () => {
       const p = { id: 'x', name: 'x', cycle: ['d'], days: [{ id: 'd', name: 'D', notes: 'Leg press stops at 90° knee flexion — no exceptions.',
