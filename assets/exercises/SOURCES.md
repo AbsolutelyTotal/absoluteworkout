@@ -1,7 +1,12 @@
 # Exercise and muscle image sources
 
-All 51 images (30 exercises, 21 muscles) are **generated illustrations**, produced
-with `gemini-3.1-flash-image`. Prompts and the generator live in `tools/`.
+The images are **generated illustrations**. The first 51 (30 exercises, 21 muscles)
+were produced with `gemini-3.1-flash-image`; prompts and generator live in `tools/`.
+
+`pull-up`, `db-curl` and `deadlift` were drawn with FLUX.2 klein 9B on Workers AI's
+free allowance, which the chat Worker shares: using it all up stops the chat until
+00:00 UTC. That model colours muscles unreliably, so the palette is normalised and
+the target muscle painted by script (`tools/image-drafts/`).
 
 Regenerate one:
 
